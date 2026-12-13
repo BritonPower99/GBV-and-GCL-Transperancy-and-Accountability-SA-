@@ -1,0 +1,18 @@
+{
+  "name": "transparency-accountability-sa-fullstack",
+  "version": "1.0.0",
+  "description": "Full-stack Transparency and Accountability SA web app + Node.js/Express + Firebase backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "csv-parse": "^5.6.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "firebase-admin": "^12.5.0",
+    "nodemailer": "^6.9.15"
+  }
+}

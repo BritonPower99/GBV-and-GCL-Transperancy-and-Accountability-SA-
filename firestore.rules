@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection check endpoint (non-sensitive ping)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'bopapebriton5@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidProvince(prov) {
+      return prov in [
+        'Gauteng', 'Western Cape', 'KwaZulu-Natal', 'Eastern Cape',
+        'Limpopo', 'Mpumalanga', 'Free State', 'North West', 'Northern Cape', 'National'
+      ];
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'civicRole', 'province', 'anonymousByDefault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'civicRole', 'province', 'bio', 'anonymousByDefault', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.civicRole in ['Citizen Observer', 'Community Advocate', 'Legal Aid Volunteer', 'Investigative Journalist', 'Oversight Coordinator']
+        && isValidProvince(data.province)
+        && data.anonymousByDefault is bool
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 280))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateUserInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'notifyOnUpdate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'notifyOnUpdate', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.notifyOnUpdate is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data, postId) {
+      return data.keys().hasAll([
+          'id', 'authorId', 'authorName', 'authorRole', 'isAnonymous', 'category',
+          'province', 'title', 'content', 'mediaType', 'verificationStatus',
+          'visibility', 'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorId', 'authorName', 'authorRole', 'isAnonymous', 'category',
+          'province', 'title', 'content', 'mediaType', 'mediaUrl', 'verificationStatus',
+          'visibility', 'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == postId && isValidId(data.id)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 60
+        && data.isAnonymous is bool
+        && data.category in ['GBV Support & Incident', 'Government Corruption & Lawlessness', 'Community Action', 'Legal & Policy']
+        && isValidProvince(data.province)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.content is string && data.content.size() >= 5 && data.content.size() <= 2000
+        && data.mediaType in ['text', 'image', 'reel']
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 512))
+        && data.verificationStatus in ['Community Report', 'Under Review', 'Verified Evidence']
+        && data.visibility in ['public', 'private']
+        && data.likesCount is number && data.likesCount >= 0
+        && data.commentsCount is number && data.commentsCount >= 0
+        && data.sharesCount is number && data.sharesCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, postId, commentId) {
+      return data.keys().hasAll(['id', 'postId', 'authorId', 'authorName', 'body', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['id', 'postId', 'authorId', 'authorName', 'body', 'visibility', 'createdAt'])
+        && data.id is string && data.id == commentId && isValidId(data.id)
+        && data.postId is string && data.postId == postId && isValidId(data.postId)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReport(data, reportId) {
+      return data.keys().hasAll([
+          'id', 'trackingCode', 'authorId', 'isAnonymous', 'category', 'urgency',
+          'province', 'municipality', 'title', 'description', 'status', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'trackingCode', 'authorId', 'isAnonymous', 'category', 'urgency',
+          'province', 'municipality', 'title', 'description', 'status', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == reportId && isValidId(data.id)
+        && data.trackingCode is string && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 32 && data.trackingCode.matches('^[A-Z0-9\\-]+$')
+        && data.authorId is string && isValidId(data.authorId)
+        && data.isAnonymous is bool
+        && data.category in ['Gender-Based Violence (GBV)', 'Government Corruption', 'Lawlessness & Misconduct', 'Public Service Neglect']
+        && data.urgency in ['Standard', 'High Priority', 'Immediate Safety Risk']
+        && isValidProvince(data.province)
+        && data.municipality is string && data.municipality.size() >= 2 && data.municipality.size() <= 100
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 160
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 2500
+        && data.status in ['Submitted', 'Under Review', 'Escalated', 'Resolved']
+        && data.visibility in ['public', 'private']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, channelId, messageId) {
+      return data.keys().hasAll(['id', 'channelId', 'senderId', 'senderName', 'senderRole', 'body', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['id', 'channelId', 'senderId', 'senderName', 'senderRole', 'body', 'visibility', 'createdAt'])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.channelId is string && data.channelId == channelId && data.channelId.size() >= 2 && data.channelId.size() <= 64 && data.channelId.matches('^[a-z0-9\\-]+$')
+        && data.senderId is string && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 80
+        && data.senderRole is string && data.senderRole.size() >= 2 && data.senderRole.size() <= 60
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 800
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Admin Registry (read-only self check) ---
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+    }
+
+    // --- Split User Collections (PII Isolation) ---
+    match /users/{userId}/public/profile {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSignedIn());
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'civicRole', 'province', 'bio', 'anonymousByDefault', 'avatarUrl', 'updatedAt']);
+    }
+
+    match /users/{userId}/private/info {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidPrivateUserInfo(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidPrivateUserInfo(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'notifyOnUpdate', 'updatedAt']);
+    }
+
+    // --- Civic Posts & Comments ---
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn() && (existing().visibility == 'public' || existing().authorId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.visibility == 'public' || resource.data.authorId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(postId) && isVerifiedUser()
+        && isValidPost(incoming(), postId)
+        && incoming().authorId == request.auth.uid
+        && incoming().verificationStatus == 'Community Report'
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0
+        && incoming().sharesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(postId) && isVerifiedUser()
+        && isValidPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().authorId == request.auth.uid
+            && incoming().verificationStatus == existing().verificationStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'mediaType', 'mediaUrl', 'visibility', 'updatedAt'])
+          ) ||
+          (
+            existing().visibility == 'public'
+            && incoming().verificationStatus == existing().verificationStatus
+            && incoming().likesCount >= existing().likesCount - 1
+            && incoming().likesCount <= existing().likesCount + 1
+            && incoming().commentsCount >= existing().commentsCount
+            && incoming().commentsCount <= existing().commentsCount + 1
+            && incoming().sharesCount >= existing().sharesCount
+            && incoming().sharesCount <= existing().sharesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'sharesCount', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(postId) && isVerifiedUser() && (existing().authorId == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && isSignedIn()
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && (existing().visibility == 'public' || existing().authorId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn()
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && (resource.data.visibility == 'public' || resource.data.authorId == request.auth.uid || isAdmin());
+        allow create: if isValidId(postId) && isValidId(commentId) && isVerifiedUser()
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && isValidComment(incoming(), postId, commentId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(postId) && isValidId(commentId) && isVerifiedUser()
+          && (existing().authorId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // --- Incident Reports (GBV & GCL) ---
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().authorId == request.auth.uid || existing().visibility == 'public' || isAdmin());
+      allow list: if isSignedIn() && (resource.data.authorId == request.auth.uid || resource.data.visibility == 'public' || isAdmin());
+
+      allow create: if isValidId(reportId) && isVerifiedUser()
+        && isValidReport(incoming(), reportId)
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'Submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(reportId) && isVerifiedUser()
+        && isValidReport(incoming(), reportId)
+        && incoming().id == existing().id
+        && incoming().trackingCode == existing().trackingCode
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().authorId == request.auth.uid
+            && existing().status != 'Resolved'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'urgency', 'visibility', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // --- Real-Time Community Chat Channels ---
+    match /chat_channels/{channelId}/messages/{messageId} {
+      allow get: if isValidId(channelId) && isValidId(messageId) && isSignedIn() && (existing().visibility == 'public' || existing().senderId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.visibility == 'public' || resource.data.senderId == request.auth.uid || isAdmin());
+      allow create: if isValidId(channelId) && isValidId(messageId) && isVerifiedUser()
+        && isValidChatMessage(incoming(), channelId, messageId)
+        && incoming().senderId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(channelId) && isValidId(messageId) && isVerifiedUser() && (existing().senderId == request.auth.uid || isAdmin());
+    }
+  }
+}

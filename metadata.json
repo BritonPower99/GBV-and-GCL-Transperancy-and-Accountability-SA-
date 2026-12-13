@@ -1,0 +1,6 @@
+{
+  "name": "GBV & GCL Transparency and Accountability",
+  "description": "Civic transparency and accountability platform featuring a real-time social feed, documentary reels, WebSocket community channels, live accountability analytics, and zero-knowledge encrypted anonymous reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
