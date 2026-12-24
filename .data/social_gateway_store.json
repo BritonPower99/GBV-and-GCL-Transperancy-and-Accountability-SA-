@@ -1,0 +1,334 @@
+{
+  "posts": [
+    {
+      "id": "soc-347275856f",
+      "provider": "powerdev",
+      "externalPostId": "buf-ddaad8dc21",
+      "authorHandle": "@powerdevintegrations",
+      "authorDisplayName": "PowerDevIntegrations Civic Desk",
+      "authorVerified": true,
+      "bodyClean": "Weekly public oversight ledger updated: verified accountability findings & survivor support resources published. #TransparencySA #EndGBV",
+      "bodyOriginal": "Weekly public oversight ledger updated: verified accountability findings & survivor support resources published. #TransparencySA #EndGBV",
+      "mediaType": "text",
+      "mediaUrl": null,
+      "thumbnailUrl": null,
+      "permalink": "https://powerdevintegrations.org/social-feed",
+      "hashtags": [
+        "#TransparencySA",
+        "#EndGBV"
+      ],
+      "mentions": [],
+      "entities": [
+        {
+          "text": "GBV Support & Prevention",
+          "category": "Topic"
+        }
+      ],
+      "sentiment": "Constructive",
+      "slangDetected": false,
+      "nlpRoute": "Standard Low-Overhead NLP",
+      "likesCount": 0,
+      "commentsCount": 0,
+      "sharesCount": 0,
+      "publishedAt": "2026-12-14T20:25:25.947Z",
+      "ingestedAt": "2026-12-14T20:25:25.947Z",
+      "attributionRequired": "Source Attribution: POWERDEV (@powerdevintegrations)",
+      "sourceOrigin": "canonical_civic_feed"
+    },
+    {
+      "id": "soc-ab7abd0fa3",
+      "provider": "instagram",
+      "externalPostId": "ig-179200412",
+      "authorHandle": "@sa_accountability_watch",
+      "authorDisplayName": "SA Accountability Watch",
+      "authorVerified": true,
+      "bodyClean": "Verified municipal procurement audit uploaded for Gauteng clinics under PFMA and PRECCA Section 34 oversight. Full docket at #PublicAccountability #StopCorruption @PublicProtectorZA",
+      "bodyOriginal": "Verified municipal procurement audit uploaded for Gauteng clinics under PFMA and PRECCA Section 34 oversight. Full docket at https://powerdevintegrations.org/evidence #PublicAccountability #StopCorruption @PublicProtectorZA",
+      "mediaType": "carousel",
+      "mediaUrl": null,
+      "thumbnailUrl": null,
+      "permalink": "https://powerdevintegrations.org/social-feed",
+      "hashtags": [
+        "#PublicAccountability",
+        "#StopCorruption"
+      ],
+      "mentions": [
+        "@PublicProtectorZA"
+      ],
+      "entities": [
+        {
+          "text": "Gauteng",
+          "category": "Location"
+        },
+        {
+          "text": "PRECCA",
+          "category": "Statute"
+        },
+        {
+          "text": "PFMA",
+          "category": "Statute"
+        },
+        {
+          "text": "Public Procurement & GCL",
+          "category": "Topic"
+        }
+      ],
+      "sentiment": "Constructive",
+      "slangDetected": false,
+      "nlpRoute": "Standard Low-Overhead NLP",
+      "likesCount": 418,
+      "commentsCount": 54,
+      "sharesCount": 129,
+      "publishedAt": "2026-12-13T09:15:00.000Z",
+      "ingestedAt": "2026-12-14T20:23:32.162Z",
+      "attributionRequired": "Source Attribution: INSTAGRAM (@sa_accountability_watch)",
+      "sourceOrigin": "canonical_civic_feed"
+    },
+    {
+      "id": "soc-d725b83563",
+      "provider": "tiktok",
+      "externalPostId": "tk-738910023",
+      "authorHandle": "@thandi_rights_sa",
+      "authorDisplayName": "Thandi Rights Advocacy",
+      "authorVerified": false,
+      "bodyClean": "Eish Mzansi, know your Domestic Violence Act emergency protection order steps at SAPS & Thuthuzela Care Centre across Western Cape and KwaZulu-Natal!! #EndGBV #SupportSurvivors @GBVF_CommandCentre",
+      "bodyOriginal": "Eish Mzansi, know your Domestic Violence Act emergency protection order steps at SAPS & Thuthuzela Care Centre across Western Cape and KwaZulu-Natal!! #EndGBV #SupportSurvivors @GBVF_CommandCentre https://powerdevintegrations.org/gbv-support",
+      "mediaType": "video",
+      "mediaUrl": null,
+      "thumbnailUrl": null,
+      "permalink": "https://powerdevintegrations.org/social-feed",
+      "hashtags": [
+        "#EndGBV",
+        "#SupportSurvivors"
+      ],
+      "mentions": [
+        "@GBVF_CommandCentre"
+      ],
+      "entities": [
+        {
+          "text": "Western Cape",
+          "category": "Location"
+        },
+        {
+          "text": "KwaZulu-Natal",
+          "category": "Location"
+        },
+        {
+          "text": "Domestic Violence Act",
+          "category": "Statute"
+        },
+        {
+          "text": "SAPS",
+          "category": "Institution"
+        },
+        {
+          "text": "Thuthuzela Care Centre",
+          "category": "Institution"
+        },
+        {
+          "text": "GBV Support & Prevention",
+          "category": "Topic"
+        }
+      ],
+      "sentiment": "Urgent",
+      "slangDetected": true,
+      "nlpRoute": "Domain-Adapted RoBERTa",
+      "likesCount": 1280,
+      "commentsCount": 196,
+      "sharesCount": 642,
+      "publishedAt": "2026-12-13T11:30:00.000Z",
+      "ingestedAt": "2026-12-14T20:23:32.162Z",
+      "attributionRequired": "Source Attribution: TIKTOK (@thandi_rights_sa)",
+      "sourceOrigin": "canonical_civic_feed"
+    },
+    {
+      "id": "soc-80d34ecfd6",
+      "provider": "x",
+      "externalPostId": "x-1890211455",
+      "authorHandle": "@civic_records_za",
+      "authorDisplayName": "Civic Records Desk ZA",
+      "authorVerified": false,
+      "bodyClean": "PAIA transparency timeline update: 14-day statutory response alert issued for Johannesburg water infrastructure tender #GCLTransparency #PAIA #Johannesburg @SIU_RSA",
+      "bodyOriginal": "PAIA transparency timeline update: 14-day statutory response alert issued for Johannesburg water infrastructure tender #GCLTransparency #PAIA #Johannesburg @SIU_RSA",
+      "mediaType": "text",
+      "mediaUrl": null,
+      "thumbnailUrl": null,
+      "permalink": "https://powerdevintegrations.org/social-feed",
+      "hashtags": [
+        "#GCLTransparency",
+        "#PAIA",
+        "#Johannesburg"
+      ],
+      "mentions": [
+        "@SIU_RSA"
+      ],
+      "entities": [
+        {
+          "text": "Johannesburg",
+          "category": "Location"
+        },
+        {
+          "text": "PAIA",
+          "category": "Statute"
+        },
+        {
+          "text": "SIU",
+          "category": "Institution"
+        },
+        {
+          "text": "Public Procurement & GCL",
+          "category": "Topic"
+        }
+      ],
+      "sentiment": "Constructive",
+      "slangDetected": false,
+      "nlpRoute": "Standard Low-Overhead NLP",
+      "likesCount": 289,
+      "commentsCount": 41,
+      "sharesCount": 112,
+      "publishedAt": "2026-12-13T14:20:00.000Z",
+      "ingestedAt": "2026-12-14T20:23:32.162Z",
+      "attributionRequired": "Source Attribution: X (@civic_records_za)",
+      "sourceOrigin": "canonical_civic_feed"
+    },
+    {
+      "id": "soc-ef32c4c2b5",
+      "provider": "linkedin",
+      "externalPostId": "li-721094481",
+      "authorHandle": "@powerdevintegrations",
+      "authorDisplayName": "PowerDevIntegrations (Est. 1999)",
+      "authorVerified": true,
+      "bodyClean": "Enterprise API-First Architecture (AFEA) briefing: enforcing OpenAPI 3.1.0 contracts, POPIA survivor privacy isolation, and verified media provenance across South Africa oversight desks. #OpenGov #CivicTech #POPIA",
+      "bodyOriginal": "Enterprise API-First Architecture (AFEA) briefing: enforcing OpenAPI 3.1.0 contracts, POPIA survivor privacy isolation, and verified media provenance across South Africa oversight desks. #OpenGov #CivicTech #POPIA",
+      "mediaType": "image",
+      "mediaUrl": null,
+      "thumbnailUrl": null,
+      "permalink": "https://powerdevintegrations.org/social-feed",
+      "hashtags": [
+        "#OpenGov",
+        "#CivicTech",
+        "#POPIA"
+      ],
+      "mentions": [],
+      "entities": [
+        {
+          "text": "South Africa",
+          "category": "Location"
+        },
+        {
+          "text": "POPIA",
+          "category": "Statute"
+        },
+        {
+          "text": "GBV Support & Prevention",
+          "category": "Topic"
+        }
+      ],
+      "sentiment": "Constructive",
+      "slangDetected": false,
+      "nlpRoute": "Standard Low-Overhead NLP",
+      "likesCount": 342,
+      "commentsCount": 29,
+      "sharesCount": 87,
+      "publishedAt": "2026-12-14T07:45:00.000Z",
+      "ingestedAt": "2026-12-14T20:23:32.163Z",
+      "attributionRequired": "Source Attribution: LINKEDIN (@powerdevintegrations)",
+      "sourceOrigin": "canonical_civic_feed"
+    }
+  ],
+  "publishingJobs": [
+    {
+      "id": "pubjob-1797279925948-2bd3",
+      "clientRequestId": "req-xk6fi2oh",
+      "platforms": [
+        "powerdev_feed",
+        "x"
+      ],
+      "caption": "Weekly public oversight ledger updated: verified accountability findings & survivor support resources published. #TransparencySA #EndGBV",
+      "mediaUrl": null,
+      "mediaKind": "text",
+      "privacyLevel": "PUBLIC_TO_EVERYONE",
+      "status": "partial_or_blocked",
+      "perPlatformResults": [
+        {
+          "platform": "powerdev_feed",
+          "status": "published",
+          "externalId": "soc-347275856f",
+          "message": "Normalized through 4-stage NLP pipeline and published to POWERDEV Gateway Feed."
+        },
+        {
+          "platform": "x",
+          "status": "blocked_unauthorised",
+          "externalId": null,
+          "message": "X OAuth token is not connected yet. Connect x in Platform Auth & Lifecycle to dispatch live posts."
+        }
+      ],
+      "createdBy": "Civic Desk",
+      "createdAt": "2026-12-14T20:25:25.948Z"
+    }
+  ],
+  "quotas": {
+    "instagram": {
+      "provider": "instagram",
+      "label": "Instagram Graph API (v25.0)",
+      "enforcedLimitLabel": "200 posts/day · 200 req/hr per-user",
+      "windowLabel": "1 hour read · 24h publish",
+      "maxRequestsInWindow": 200,
+      "usedInWindow": 18,
+      "remainingInWindow": 182,
+      "dailyPostsMax": 200,
+      "dailyPostsUsed": 4,
+      "http429Count": 0,
+      "lifecycleConstraint": "Mandatory 60-day token renewal; legacy webhook syncing & v12/earlier Business APIs deprecated; unlimited batch calls removed.",
+      "lastResetAt": "2026-12-14T20:23:32.163Z",
+      "last429At": null
+    },
+    "x": {
+      "provider": "x",
+      "label": "X (Twitter) API v2",
+      "enforcedLimitLabel": "450 requests / 15 minutes",
+      "windowLabel": "15 minutes",
+      "maxRequestsInWindow": 450,
+      "usedInWindow": 32,
+      "remainingInWindow": 418,
+      "dailyPostsMax": 300,
+      "dailyPostsUsed": 8,
+      "http429Count": 0,
+      "lifecycleConstraint": "Strict OAuth 2.0 PKCE authentication standards; tier-dependent endpoint access and rapid deprecation cycles.",
+      "lastResetAt": "2026-12-14T20:23:32.163Z",
+      "last429At": null
+    },
+    "linkedin": {
+      "provider": "linkedin",
+      "label": "LinkedIn Community & Share API",
+      "enforcedLimitLabel": "10 organic shares/day (unpublished orgs)",
+      "windowLabel": "24 hours",
+      "maxRequestsInWindow": 100,
+      "usedInWindow": 6,
+      "remainingInWindow": 94,
+      "dailyPostsMax": 10,
+      "dailyPostsUsed": 1,
+      "http429Count": 0,
+      "lifecycleConstraint": "Strict compliance logging and organization verification requirements for community management endpoints.",
+      "lastResetAt": "2026-12-14T20:23:32.163Z",
+      "last429At": null
+    },
+    "tiktok": {
+      "provider": "tiktok",
+      "label": "TikTok Display & Content Posting API v2",
+      "enforcedLimitLabel": "60 req/min · creator-info preflight required",
+      "windowLabel": "1 minute + 12h refresh",
+      "maxRequestsInWindow": 60,
+      "usedInWindow": 5,
+      "remainingInWindow": 55,
+      "dailyPostsMax": 30,
+      "dailyPostsUsed": 2,
+      "http429Count": 0,
+      "lifecycleConstraint": "Automated 12-hour token refresh & 6-hour static cover URL re-hydration routine required to prevent expired CDN thumbnails.",
+      "lastResetAt": "2026-12-14T20:23:32.163Z",
+      "last429At": null
+    }
+  },
+  "incidentLogs": [],
+  "weeklyAuditLastRunAt": "2026-12-14T20:23:32.163Z"
+}

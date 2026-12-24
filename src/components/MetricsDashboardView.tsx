@@ -10,6 +10,7 @@ import {
   Shield,
 } from 'lucide-react';
 import {
+  PIPELINE_STAGES,
   PROVINCES,
   REPORT_CATEGORIES,
   type AccountabilityMetrics,
@@ -98,6 +99,8 @@ export function MetricsDashboardView({
       'Municipality',
       'Urgency',
       'Status',
+      'PipelineStage',
+      'FactTier',
       'ResponseHours',
       'ZeroKnowledge',
       'CreatedAt',
@@ -110,6 +113,8 @@ export function MetricsDashboardView({
         `"${r.municipality.replace(/"/g, '""')}"`,
         `"${r.urgency}"`,
         r.status,
+        `"${r.pipelineStage}"`,
+        `"${r.factTier}"`,
         r.responseHours ?? '',
         r.isZeroKnowledge ? 'true' : 'false',
         r.createdAt,
@@ -129,95 +134,132 @@ export function MetricsDashboardView({
 
   const renderStatusIcon = (status: ReportStatus) => {
     if (status === 'Resolved') {
-      return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />;
+      return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-[#10B981] shrink-0" />;
     }
     if (status === 'Escalated') {
       return <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />;
     }
-    return <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />;
+    return <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-[#D4AF37] shrink-0" />;
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="rounded-xl border border-stone-200 dark:border-[#D4AF37]/30 bg-white dark:bg-[#12141A] p-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-rose-700 dark:text-rose-400 mb-1">
+          <p className="text-xs font-mono uppercase tracking-wider text-amber-700 dark:text-[#D4AF37] mb-1">
             Real-Time Public Transparency Ledger · {wsConnected ? 'Live Stream Active' : 'Synchronizing'}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-950 dark:text-white">
-            Accountability Metrics &amp; Case Analytics
+          <h1 className="font-editorial text-3xl font-semibold text-stone-900 dark:text-[#F4F1EA]">
+            Accountability Metrics &amp; 7-Stage Pipeline
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-            Track reported GBV and government corruption incidents, resolution velocity, and provincial response times in real time.
+          <p className="mt-1 text-xs sm:text-sm text-stone-600 dark:text-stone-400">
+            Track reported GBV &amp; government corruption cases, resolution velocity, and official fact verification across all 9 provinces.
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleExportCsv}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg self-start whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#090A0D] bg-[#D4AF37] hover:brightness-105 rounded-lg self-start whitespace-nowrap cursor-pointer"
         >
           <Download className="w-4 h-4" />
           <span>Export Filtered CSV</span>
         </button>
       </div>
 
+      {/* 7-Stage Public Accountability Pipeline */}
+      <section className="rounded-xl border border-stone-200 dark:border-[#D4AF37]/25 bg-white dark:bg-[#12141A] p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            Public-Interest Case Progression Pipeline
+          </h2>
+          <span className="text-xs text-stone-500 dark:text-stone-400">
+            Allegations separated from Verified Official Findings
+          </span>
+        </div>
+        <div className="overflow-x-auto pb-1">
+          <div className="min-w-[660px] grid grid-cols-7 gap-2">
+            {PIPELINE_STAGES.map((stage, i) => {
+              const count = filteredReports.filter((r) => r.pipelineStage === stage).length;
+              return (
+                <div
+                  key={stage}
+                  className={`rounded-lg border p-2.5 text-center ${
+                    stage === 'Resolved'
+                      ? 'border-emerald-500/40 bg-emerald-50/70 dark:bg-[#10B981]/10'
+                      : 'border-stone-200 dark:border-white/10 bg-stone-50 dark:bg-[#090A0D]'
+                  }`}
+                >
+                  <div className="text-[10px] font-mono text-stone-500 dark:text-stone-400">0{i + 1}</div>
+                  <div className="text-[11px] font-semibold text-stone-900 dark:text-[#F4F1EA] truncate mt-0.5">
+                    {stage}
+                  </div>
+                  <div className="font-mono text-sm font-bold text-amber-800 dark:text-[#D4AF37] tabular-nums mt-0.5">
+                    {count}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* 4-Column KPI Strip */}
       <section aria-label="Key accountability metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Reported Cases</p>
-          <p className="text-3xl font-display font-bold text-slate-950 dark:text-white font-mono tabular-nums mt-2" data-testid="kpi-total-reports">
+        <div className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5">
+          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Total Reported Cases</p>
+          <p className="text-3xl font-display font-bold text-stone-950 dark:text-[#F4F1EA] font-mono tabular-nums mt-2" data-testid="kpi-total-reports">
             {activeMetrics.totalReports}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-mono tabular-nums">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5 font-mono tabular-nums">
             {activeMetrics.activeCount} active · {activeMetrics.escalatedCount} escalated
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Resolved Incidents</p>
-          <p className="text-3xl font-display font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums mt-2" data-testid="kpi-resolved-count">
+        <div className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5">
+          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Resolved Incidents</p>
+          <p className="text-3xl font-display font-bold text-emerald-700 dark:text-[#10B981] font-mono tabular-nums mt-2" data-testid="kpi-resolved-count">
             {activeMetrics.resolvedCount}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-mono tabular-nums">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5 font-mono tabular-nums">
             {activeMetrics.resolutionRatePct}% resolution rate
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Response Velocity</p>
-          <p className="text-3xl font-display font-bold text-slate-950 dark:text-white font-mono tabular-nums mt-2">
+        <div className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5">
+          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Response Velocity</p>
+          <p className="text-3xl font-display font-bold text-amber-700 dark:text-[#D4AF37] font-mono tabular-nums mt-2">
             {activeMetrics.medianResponseHours}h
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-mono tabular-nums">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5 font-mono tabular-nums">
             Median · {activeMetrics.avgResponseHours}h mean response
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Anonymous Protected</p>
-          <p className="text-3xl font-display font-bold text-rose-700 dark:text-rose-400 font-mono tabular-nums mt-2">
+        <div className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5">
+          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Anonymous Protected</p>
+          <p className="text-3xl font-display font-bold text-stone-950 dark:text-[#F4F1EA] font-mono tabular-nums mt-2">
             {activeMetrics.anonymousCount}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
             Zero-knowledge AES-GCM intake
           </p>
         </div>
       </section>
 
       {/* Filter Bar */}
-      <section aria-label="Filter metrics and ledger" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+      <section aria-label="Filter metrics and ledger" className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               aria-label="Search reports by tracking code or municipality"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tracking code or municipality..."
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
             />
           </div>
 
@@ -225,7 +267,7 @@ export function MetricsDashboardView({
             aria-label="Filter by province"
             value={selectedProvince}
             onChange={(e) => setSelectedProvince(e.target.value as 'All' | Province)}
-            className="px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
           >
             <option value="All">All Provinces</option>
             {PROVINCES.map((p) => (
@@ -239,7 +281,7 @@ export function MetricsDashboardView({
             aria-label="Filter by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value as 'All' | ReportCategory)}
-            className="px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
           >
             <option value="All">All Categories</option>
             {REPORT_CATEGORIES.map((c) => (
@@ -254,7 +296,7 @@ export function MetricsDashboardView({
               aria-label="Filter by status"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as 'All' | ReportStatus)}
-              className="flex-1 px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="flex-1 px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
             >
               <option value="All">All Statuses</option>
               {STATUS_OPTIONS.map((s) => (
@@ -275,7 +317,7 @@ export function MetricsDashboardView({
                   setSelectedStatus('All');
                   setSearchQuery('');
                 }}
-                className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
+                className="px-3 py-2 text-xs font-medium text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-white/15 rounded-lg whitespace-nowrap cursor-pointer"
               >
                 Reset
               </button>
@@ -286,24 +328,23 @@ export function MetricsDashboardView({
 
       {/* Interactive Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* 7-Day Reported vs Resolved SVG Chart */}
-        <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4">
+        <section className="lg:col-span-7 bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-display font-bold text-slate-950 dark:text-white">
+              <h2 className="text-base font-display font-bold text-stone-950 dark:text-[#F4F1EA]">
                 7-Day Intake vs. Resolution Trend
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-stone-500 dark:text-stone-400">
                 Hover bars to inspect daily incident intake and resolved case closures.
               </p>
             </div>
-            <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-4 text-xs text-stone-600 dark:text-stone-300">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-rose-700 dark:bg-rose-500" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#D4AF37]" />
                 Reported
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 dark:bg-emerald-400" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#10B981]" />
                 Resolved
               </span>
             </div>
@@ -311,7 +352,7 @@ export function MetricsDashboardView({
 
           <div className="relative pt-2">
             {hoveredDayIdx !== null && activeMetrics.dailySeries[hoveredDayIdx] && (
-              <div className="mb-2 px-3 py-1.5 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 rounded-lg text-xs font-mono inline-flex items-center gap-3 tabular-nums">
+              <div className="mb-2 px-3 py-1.5 bg-[#D4AF37] text-[#090A0D] rounded-lg text-xs font-mono font-semibold inline-flex items-center gap-3 tabular-nums">
                 <span>{activeMetrics.dailySeries[hoveredDayIdx].label}</span>
                 <span>Reported: {activeMetrics.dailySeries[hoveredDayIdx].reported}</span>
                 <span>Resolved: {activeMetrics.dailySeries[hoveredDayIdx].resolved}</span>
@@ -338,14 +379,14 @@ export function MetricsDashboardView({
                       x2={624}
                       y2={y}
                       stroke="currentColor"
-                      className="text-slate-200 dark:text-slate-800"
+                      className="text-stone-200 dark:text-white/10"
                       strokeDasharray="3 3"
                     />
                     <text
                       x={24}
                       y={y + 4}
                       textAnchor="end"
-                      className="fill-slate-400 text-[11px] font-mono"
+                      className="fill-stone-400 text-[11px] font-mono"
                     >
                       {val}
                     </text>
@@ -365,20 +406,14 @@ export function MetricsDashboardView({
                     onMouseLeave={() => setHoveredDayIdx(null)}
                     className="cursor-pointer"
                   >
-                    <rect
-                      x={groupX - 8}
-                      y={24}
-                      width={60}
-                      height={160}
-                      fill="transparent"
-                    />
+                    <rect x={groupX - 8} y={24} width={60} height={160} fill="transparent" />
                     <rect
                       x={groupX}
                       y={180 - Math.max(2, repH)}
                       width={20}
                       height={Math.max(2, repH)}
                       rx={3}
-                      className="fill-rose-700 dark:fill-rose-500 transition-opacity hover:opacity-85"
+                      className="fill-amber-600 dark:fill-[#D4AF37] transition-opacity hover:opacity-85"
                     />
                     <rect
                       x={groupX + 24}
@@ -386,13 +421,13 @@ export function MetricsDashboardView({
                       width={20}
                       height={Math.max(2, resH)}
                       rx={3}
-                      className="fill-emerald-600 dark:fill-emerald-400 transition-opacity hover:opacity-85"
+                      className="fill-emerald-600 dark:fill-[#10B981] transition-opacity hover:opacity-85"
                     />
                     <text
                       x={groupX + 22}
                       y={202}
                       textAnchor="middle"
-                      className="fill-slate-500 dark:fill-slate-400 text-[11px]"
+                      className="fill-stone-500 dark:fill-stone-400 text-[11px]"
                     >
                       {day.label}
                     </text>
@@ -403,13 +438,12 @@ export function MetricsDashboardView({
           </div>
         </section>
 
-        {/* Response Time Distribution & Category Breakdown */}
-        <section className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-6">
+        <section className="lg:col-span-5 bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5 sm:p-6 space-y-6">
           <div>
-            <h2 className="text-base font-display font-bold text-slate-950 dark:text-white">
+            <h2 className="text-base font-display font-bold text-stone-950 dark:text-[#F4F1EA]">
               Category Distribution
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
               Share of tracked incidents across GBV and GCL domains.
             </p>
             <div className="space-y-2.5">
@@ -420,19 +454,19 @@ export function MetricsDashboardView({
                   onClick={() =>
                     setSelectedCategory((cur) => (cur === item.category ? 'All' : item.category))
                   }
-                  className="w-full text-left group"
+                  className="w-full text-left group cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-medium text-slate-800 dark:text-slate-200 group-hover:text-rose-700 dark:group-hover:text-rose-400">
+                    <span className="font-medium text-stone-800 dark:text-stone-200 group-hover:text-[#D4AF37]">
                       {item.category}
                     </span>
-                    <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="font-mono tabular-nums text-stone-500 dark:text-stone-400">
                       {item.count} ({item.sharePct}%)
                     </span>
                   </div>
-                  <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-2 bg-stone-100 dark:bg-white/10 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-slate-900 dark:bg-slate-200 transition-all"
+                      className="h-full bg-amber-600 dark:bg-[#D4AF37] transition-all"
                       style={{ width: `${Math.max(item.count > 0 ? 4 : 0, item.sharePct)}%` }}
                     />
                   </div>
@@ -441,8 +475,8 @@ export function MetricsDashboardView({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-            <h3 className="text-sm font-display font-bold text-slate-950 dark:text-white mb-2">
+          <div className="pt-4 border-t border-stone-200 dark:border-white/10">
+            <h3 className="text-sm font-display font-bold text-stone-950 dark:text-[#F4F1EA] mb-2">
               Response Time Distribution
             </h3>
             <div className="grid grid-cols-4 gap-2 items-end h-24 pt-2">
@@ -450,16 +484,16 @@ export function MetricsDashboardView({
                 const heightPct = Math.round((bucket.count / maxBucketCount) * 100);
                 return (
                   <div key={bucket.label} className="flex flex-col items-center justify-end h-full gap-1">
-                    <span className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    <span className="text-[11px] font-mono tabular-nums text-stone-600 dark:text-stone-300">
                       {bucket.count}
                     </span>
-                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-t h-14 flex items-end overflow-hidden">
+                    <div className="w-full bg-stone-100 dark:bg-white/10 rounded-t h-14 flex items-end overflow-hidden">
                       <div
-                        className="w-full bg-rose-700 dark:bg-rose-500 rounded-t"
+                        className="w-full bg-emerald-600 dark:bg-[#10B981] rounded-t"
                         style={{ height: `${Math.max(bucket.count > 0 ? 12 : 0, heightPct)}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
                       {bucket.label}
                     </span>
                   </div>
@@ -471,13 +505,13 @@ export function MetricsDashboardView({
       </div>
 
       {/* Provincial Accountability Chart */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4">
+      <section className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-display font-bold text-slate-950 dark:text-white">
+            <h2 className="text-base font-display font-bold text-stone-950 dark:text-[#F4F1EA]">
               Provincial Accountability Breakdown
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-stone-500 dark:text-stone-400">
               Click any province row to filter the case ledger below.
             </p>
           </div>
@@ -485,7 +519,7 @@ export function MetricsDashboardView({
             <button
               type="button"
               onClick={() => setSelectedProvince('All')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-[#D4AF37] hover:underline cursor-pointer"
             >
               <Filter className="w-3.5 h-3.5" />
               <span>Clear Province ({selectedProvince})</span>
@@ -508,25 +542,27 @@ export function MetricsDashboardView({
                   onClick={() =>
                     setSelectedProvince((cur) => (cur === row.province ? 'All' : row.province))
                   }
-                  className={`text-left p-2.5 rounded-lg border transition-colors ${
+                  className={`text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-slate-50 dark:bg-slate-800 border-slate-400 dark:border-slate-600'
-                      : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      ? 'bg-amber-50 dark:bg-[#D4AF37]/10 border-amber-400/50 dark:border-[#D4AF37]/40'
+                      : 'border-transparent hover:bg-stone-50 dark:hover:bg-white/[0.04]'
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="font-semibold text-slate-900 dark:text-white">{row.province}</span>
-                    <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="font-semibold text-stone-900 dark:text-[#F4F1EA]">
+                      {row.province}
+                    </span>
+                    <span className="font-mono tabular-nums text-stone-500 dark:text-stone-400">
                       {row.resolved}/{row.total} resolved · {row.avgResponseHours}h avg
                     </span>
                   </div>
-                  <div className="h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-2.5 bg-stone-100 dark:bg-white/10 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-rose-700/80 dark:bg-rose-500/80 rounded-full overflow-hidden"
+                      className="h-full bg-amber-600/80 dark:bg-[#D4AF37]/80 rounded-full overflow-hidden"
                       style={{ width: `${Math.max(4, totalW)}%` }}
                     >
                       <div
-                        className="h-full bg-emerald-600 dark:bg-emerald-400"
+                        className="h-full bg-emerald-600 dark:bg-[#10B981]"
                         style={{ width: `${resolvedW}%` }}
                       />
                     </div>
@@ -538,66 +574,66 @@ export function MetricsDashboardView({
       </section>
 
       {/* Public Accountability Case Ledger */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+      <section className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-stone-200 dark:border-white/10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-rose-700 dark:text-rose-400" />
-            <h2 className="text-base font-display font-bold text-slate-950 dark:text-white">
+            <Shield className="w-4 h-4 text-[#D4AF37]" />
+            <h2 className="text-base font-display font-bold text-stone-950 dark:text-[#F4F1EA]">
               Public Transparency Case Ledger ({filteredReports.length})
             </h2>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-stone-500 dark:text-stone-400">
             PII stripped · Zero-knowledge verified
           </span>
         </div>
 
         {filteredReports.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-8 text-center text-sm text-stone-500 dark:text-stone-400">
             No cases match the active filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950">
+                <tr className="border-b border-stone-200 dark:border-white/10 text-[11px] font-semibold text-stone-500 dark:text-stone-400 bg-stone-50 dark:bg-[#090A0D]">
                   <th className="py-3 px-4">Tracking Code</th>
-                  <th className="py-3 px-4">Case Summary</th>
+                  <th className="py-3 px-4">Case Summary &amp; Fact Tier</th>
                   <th className="py-3 px-4">Province &amp; Municipality</th>
-                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-4">Pipeline Stage</th>
                   <th className="py-3 px-4 text-right">Response</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
+              <tbody className="divide-y divide-stone-200 dark:divide-white/10 text-xs sm:text-sm">
                 {filteredReports.map((report) => (
                   <tr
                     key={report.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors"
                   >
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-xs font-semibold text-amber-800 dark:text-[#D4AF37] whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5">
                         {report.isZeroKnowledge && (
-                          <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" aria-label="Encrypted" />
+                          <Lock className="w-3 h-3 text-emerald-600 dark:text-[#10B981]" aria-label="Encrypted" />
                         )}
                         {report.trackingCode}
                       </span>
                     </td>
                     <td className="py-3 px-4 max-w-xs">
-                      <p className="font-medium text-slate-900 dark:text-white truncate">
+                      <p className="font-medium text-stone-900 dark:text-[#F4F1EA] truncate">
                         {report.title}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {report.urgency}
+                      <p className="text-[11px] font-mono text-stone-500 dark:text-stone-400 truncate">
+                        {report.factTier} · {report.urgency}
                       </p>
                     </td>
-                    <td className="py-3 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                    <td className="py-3 px-4 text-stone-700 dark:text-stone-300 whitespace-nowrap">
                       {report.province} · {report.municipality}
                     </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {report.category}
+                    <td className="py-3 px-4 text-stone-600 dark:text-stone-300 whitespace-nowrap font-mono text-xs">
+                      {report.pipelineStage}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-stone-700 dark:text-stone-300 whitespace-nowrap">
                       {report.responseHours !== null ? `${report.responseHours}h` : 'Pending'}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
@@ -610,10 +646,10 @@ export function MetricsDashboardView({
                           onChange={(e) =>
                             handleStatusChange(report.id, e.target.value as ReportStatus)
                           }
-                          className="text-xs font-medium bg-transparent border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-slate-900 dark:text-slate-100"
+                          className="text-xs font-medium bg-transparent border border-stone-200 dark:border-white/15 rounded px-2 py-1 text-stone-900 dark:text-[#F4F1EA]"
                         >
                           {STATUS_OPTIONS.map((s) => (
-                            <option key={s} value={s} className="bg-white dark:bg-slate-900">
+                            <option key={s} value={s} className="bg-white dark:bg-[#12141A]">
                               {s}
                             </option>
                           ))}
@@ -624,7 +660,7 @@ export function MetricsDashboardView({
                       <button
                         type="button"
                         onClick={() => onInspectCode(report.trackingCode)}
-                        className="text-xs font-semibold text-rose-700 dark:text-rose-400 hover:underline"
+                        className="text-xs font-semibold text-emerald-700 dark:text-[#10B981] hover:underline cursor-pointer"
                       >
                         Inspect
                       </button>

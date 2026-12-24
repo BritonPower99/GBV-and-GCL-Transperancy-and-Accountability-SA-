@@ -39,6 +39,7 @@ service cloud.firestore {
     function isAdmin() {
       return isVerifiedUser() && (
         request.auth.token.email == 'bopapebriton5@gmail.com' ||
+        request.auth.token.email == 'powerdevintegrations@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -52,7 +53,7 @@ service cloud.firestore {
 
     function isValidPublicProfile(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'civicRole', 'province', 'anonymousByDefault', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'civicRole', 'province', 'bio', 'anonymousByDefault', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'civicRole', 'province', 'bio', 'anonymousByDefault', 'avatarUrl', 'interests', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
         && data.civicRole in ['Citizen Observer', 'Community Advocate', 'Legal Aid Volunteer', 'Investigative Journalist', 'Oversight Coordinator']
@@ -60,6 +61,7 @@ service cloud.firestore {
         && data.anonymousByDefault is bool
         && (!('bio' in data) || (data.bio is string && data.bio.size() <= 280))
         && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 512))
+        && (!('interests' in data) || (data.interests is list && data.interests.size() <= 10 && (data.interests.size() == 0 || data.interests[0] is string)))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -82,8 +84,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'authorId', 'authorName', 'authorRole', 'isAnonymous', 'category',
-          'province', 'title', 'content', 'mediaType', 'mediaUrl', 'verificationStatus',
-          'visibility', 'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
+          'province', 'title', 'content', 'mediaType', 'mediaUrl', 'factClassification', 'contentWarning',
+          'verificationStatus', 'visibility', 'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id == postId && isValidId(data.id)
         && data.authorId is string && isValidId(data.authorId)
@@ -94,8 +96,10 @@ service cloud.firestore {
         && isValidProvince(data.province)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
         && data.content is string && data.content.size() >= 5 && data.content.size() <= 2000
-        && data.mediaType in ['text', 'image', 'reel']
+        && data.mediaType in ['text', 'image', 'reel', 'audio']
         && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 512))
+        && (!('factClassification' in data) || data.factClassification in ['Verified Official Record', 'Corroborated Evidence', 'Allegation — Unverified', 'Community Dispatch'])
+        && (!('contentWarning' in data) || (data.contentWarning is string && data.contentWarning.size() <= 160))
         && data.verificationStatus in ['Community Report', 'Under Review', 'Verified Evidence']
         && data.visibility in ['public', 'private']
         && data.likesCount is number && data.likesCount >= 0
@@ -124,7 +128,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'trackingCode', 'authorId', 'isAnonymous', 'category', 'urgency',
-          'province', 'municipality', 'title', 'description', 'status', 'visibility', 'createdAt', 'updatedAt'
+          'province', 'municipality', 'title', 'description', 'status', 'factTier', 'visibility', 'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id == reportId && isValidId(data.id)
         && data.trackingCode is string && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 32 && data.trackingCode.matches('^[A-Z0-9\\-]+$')
@@ -137,6 +141,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 4 && data.title.size() <= 160
         && data.description is string && data.description.size() >= 10 && data.description.size() <= 2500
         && data.status in ['Submitted', 'Under Review', 'Escalated', 'Resolved']
+        && (!('factTier' in data) || data.factTier in ['Allegation (Unverified)', 'Under Investigation', 'Verified Official Finding'])
         && data.visibility in ['public', 'private']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -155,9 +160,120 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidOrgRole(data, roleId) {
+      return data.keys().hasAll(['id', 'email', 'role', 'active', 'approvedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'email', 'role', 'active', 'approvedBy', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == roleId && isValidId(data.id)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.role in ['Super Admin', 'Compliance Officer', 'Moderation Lead', 'Case Analyst']
+        && data.active is bool
+        && data.approvedBy is string && data.approvedBy.size() >= 3 && data.approvedBy.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvidenceRecord(data, recordId) {
+      return data.keys().hasAll(['id', 'trackingCode', 'title', 'summary', 'classification', 'province', 'sourceRef', 'sha256Hash', 'publishedBy', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['id', 'trackingCode', 'title', 'summary', 'classification', 'province', 'sourceRef', 'sha256Hash', 'publishedBy', 'visibility', 'createdAt'])
+        && data.id is string && data.id == recordId && isValidId(data.id)
+        && data.trackingCode is string && data.trackingCode.size() >= 4 && data.trackingCode.size() <= 32
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 180
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 1600
+        && data.classification in ['Verified Official Finding', 'Corroborated Document', 'Allegation — Unverified']
+        && isValidProvince(data.province)
+        && data.sourceRef is string && data.sourceRef.size() >= 2 && data.sourceRef.size() <= 280
+        && data.sha256Hash is string && data.sha256Hash.size() >= 16 && data.sha256Hash.size() <= 64
+        && data.publishedBy is string && data.publishedBy.size() >= 2 && data.publishedBy.size() <= 120
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidModerationFlag(data, flagId) {
+      return data.keys().hasAll(['id', 'targetId', 'targetType', 'reason', 'reporterId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'targetId', 'targetType', 'reason', 'reporterId', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == flagId && isValidId(data.id)
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.targetType in ['post', 'comment', 'report']
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300
+        && data.reporterId is string && isValidId(data.reporterId)
+        && data.status in ['Open', 'Content Warning Added', 'Removed', 'Dismissed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll(['id', 'actorEmail', 'action', 'detail', 'createdAt'])
+        && data.keys().hasOnly(['id', 'actorEmail', 'action', 'detail', 'createdAt'])
+        && data.id is string && data.id == logId && isValidId(data.id)
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 254
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 120
+        && data.detail is string && data.detail.size() >= 2 && data.detail.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
     // --- Admin Registry (read-only self check) ---
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && isOwner(adminId);
+    }
+
+    // --- Organization Approved Email Roles (Private to Organization Admins) ---
+    match /org_roles/{roleId} {
+      allow get: if isValidId(roleId) && (isAdmin() || (isVerifiedUser() && existing().email == request.auth.token.email));
+      allow list: if isAdmin();
+      allow create: if isValidId(roleId) && isAdmin()
+        && isValidOrgRole(incoming(), roleId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roleId) && isAdmin()
+        && isValidOrgRole(incoming(), roleId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'active', 'approvedBy', 'updatedAt']);
+      allow delete: if isValidId(roleId) && isAdmin();
+    }
+
+    // --- Public Evidence Centre Records (Admin-Curated Findings & Allegations) ---
+    match /evidence_records/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && existing().visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+      allow create: if isValidId(recordId) && isAdmin()
+        && isValidEvidenceRecord(incoming(), recordId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(recordId) && isAdmin()
+        && isValidEvidenceRecord(incoming(), recordId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // --- Abuse & Content Moderation Queue ---
+    match /moderation_flags/{flagId} {
+      allow get: if isValidId(flagId) && (isAdmin() || (isSignedIn() && existing().reporterId == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(flagId) && isVerifiedUser()
+        && isValidModerationFlag(incoming(), flagId)
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(flagId) && isAdmin()
+        && isValidModerationFlag(incoming(), flagId)
+        && incoming().id == existing().id
+        && incoming().reporterId == existing().reporterId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(flagId) && isAdmin();
+    }
+
+    // --- Organization-Private Audit & Sign-In Logs ---
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin()
+        && isValidAuditLog(incoming(), logId)
+        && incoming().createdAt == request.time;
     }
 
     // --- Split User Collections (PII Isolation) ---
@@ -172,7 +288,7 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'civicRole', 'province', 'bio', 'anonymousByDefault', 'avatarUrl', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'civicRole', 'province', 'bio', 'anonymousByDefault', 'avatarUrl', 'interests', 'updatedAt']);
     }
 
     match /users/{userId}/private/info {
@@ -215,7 +331,7 @@ service cloud.firestore {
           (
             existing().authorId == request.auth.uid
             && incoming().verificationStatus == existing().verificationStatus
-            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'mediaType', 'mediaUrl', 'visibility', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'mediaType', 'mediaUrl', 'contentWarning', 'visibility', 'updatedAt'])
           ) ||
           (
             existing().visibility == 'public'

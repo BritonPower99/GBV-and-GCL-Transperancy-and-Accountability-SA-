@@ -18,6 +18,7 @@
         "bio": { "type": "string", "minLength": 0, "maxLength": 280 },
         "anonymousByDefault": { "type": "boolean" },
         "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 512 },
+        "interests": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -56,8 +57,10 @@
         },
         "title": { "type": "string", "minLength": 3, "maxLength": 160 },
         "content": { "type": "string", "minLength": 5, "maxLength": 2000 },
-        "mediaType": { "type": "string", "enum": ["text", "image", "reel"] },
+        "mediaType": { "type": "string", "enum": ["text", "image", "reel", "audio"] },
         "mediaUrl": { "type": "string", "minLength": 0, "maxLength": 512 },
+        "factClassification": { "type": "string", "enum": ["Verified Official Record", "Corroborated Evidence", "Allegation — Unverified", "Community Dispatch"] },
+        "contentWarning": { "type": "string", "minLength": 0, "maxLength": 160 },
         "verificationStatus": { "type": "string", "enum": ["Community Report", "Under Review", "Verified Evidence"] },
         "visibility": { "type": "string", "enum": ["public", "private"] },
         "likesCount": { "type": "number" },
@@ -105,6 +108,7 @@
         "title": { "type": "string", "minLength": 4, "maxLength": 160 },
         "description": { "type": "string", "minLength": 10, "maxLength": 2500 },
         "status": { "type": "string", "enum": ["Submitted", "Under Review", "Escalated", "Resolved"] },
+        "factTier": { "type": "string", "enum": ["Allegation (Unverified)", "Under Investigation", "Verified Official Finding"] },
         "visibility": { "type": "string", "enum": ["public", "private"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -126,6 +130,69 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "channelId", "senderId", "senderName", "senderRole", "body", "visibility", "createdAt"]
+    },
+    "OrgRole": {
+      "title": "OrgRole",
+      "description": "Approved organization staff email role assignment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "role": { "type": "string", "enum": ["Super Admin", "Compliance Officer", "Moderation Lead", "Case Analyst"] },
+        "active": { "type": "boolean" },
+        "approvedBy": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "role", "active", "approvedBy", "createdAt", "updatedAt"]
+    },
+    "EvidenceRecord": {
+      "title": "EvidenceRecord",
+      "description": "Evidence Centre document and finding record separating allegations from verified facts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "trackingCode": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 180 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 1600 },
+        "classification": { "type": "string", "enum": ["Verified Official Finding", "Corroborated Document", "Allegation — Unverified"] },
+        "province": { "type": "string" },
+        "sourceRef": { "type": "string", "minLength": 2, "maxLength": 280 },
+        "sha256Hash": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "publishedBy": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "trackingCode", "title", "summary", "classification", "province", "sourceRef", "sha256Hash", "publishedBy", "visibility", "createdAt"]
+    },
+    "ModerationFlag": {
+      "title": "ModerationFlag",
+      "description": "User-submitted abuse or content moderation flag.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["post", "comment", "report"] },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Open", "Content Warning Added", "Removed", "Dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "targetId", "targetType", "reason", "reporterId", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Organization-only audit and sign-in telemetry entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 254 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "detail": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorEmail", "action", "detail", "createdAt"]
     }
   },
   "firestore": {
@@ -152,6 +219,22 @@
     "/chat_channels/{channelId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatMessage" },
       "description": "Persisted messages for civic communication channels."
+    },
+    "/org_roles/{roleId}": {
+      "schema": { "$ref": "#/entities/OrgRole" },
+      "description": "Organization-approved email roles for private Admin Dashboard access."
+    },
+    "/evidence_records/{recordId}": {
+      "schema": { "$ref": "#/entities/EvidenceRecord" },
+      "description": "Public Evidence Centre records separating allegations from verified findings."
+    },
+    "/moderation_flags/{flagId}": {
+      "schema": { "$ref": "#/entities/ModerationFlag" },
+      "description": "Abuse reports and content moderation queue."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Organization-private audit trail and sign-in telemetry."
     }
   }
 }

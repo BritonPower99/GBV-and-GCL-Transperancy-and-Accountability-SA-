@@ -1,4 +1,39 @@
-import type { ChatChannel, ChatMessage, CivicPost, IncidentReport } from '../types/civic';
+import type {
+  ChatChannel,
+  ChatMessage,
+  CivicPost,
+  EvidenceRecord,
+  GovernanceConfig,
+  IncidentReport,
+  ModerationFlag,
+  OrgRole,
+  WorkflowRule,
+} from '../types/civic';
+
+export const INTEREST_OPTIONS = [
+  'GBV Support',
+  'Anti-Corruption',
+  'Rights & Justice',
+  'Community News',
+  'Legal Aid',
+  'SA Governance',
+] as const;
+
+export const TRENDING_TOPICS = [
+  { tag: '#EndGBV_SA', count: '45.2k posts' },
+  { tag: '#StopCorruption', count: '32.7k posts' },
+  { tag: '#AccountabilitySA', count: '28.1k posts' },
+  { tag: '#LegalLiteracyZA', count: '21.3k posts' },
+  { tag: '#SafeCommunities', count: '18.9k posts' },
+];
+
+export const COMMUNITY_GUIDELINES = [
+  'Protect survivor identities — never share names, addresses, or faces without explicit consent.',
+  'Separate allegations from verified facts and official findings.',
+  'Zero hate speech, doxxing, intimidation, or retaliatory harassment.',
+  'Strip EXIF metadata or submit sensitive proof through Zero-Knowledge Anonymous Intake.',
+  'Cite public tender references, Gazettes, or verified court records when auditing GCL spending.',
+];
 
 export const SEED_POSTS: CivicPost[] = [
   {
@@ -15,6 +50,7 @@ export const SEED_POSTS: CivicPost[] = [
       'Over 80 residents, ward committee observers, and legal aid paralegals reviewed Q4 emergency shelter funding allocations today. All 14 itemized discrepancies have been logged for public verification and forwarded to provincial oversight.',
     mediaType: 'image',
     mediaUrl: '/src/assets/images/civic_hero_assembly_1797196934392.jpg',
+    factClassification: 'Corroborated Evidence',
     verificationStatus: 'Verified Evidence',
     likesCount: 42,
     solidarityCount: 19,
@@ -56,6 +92,8 @@ export const SEED_POSTS: CivicPost[] = [
       'Community volunteers documented wait times and forensic kit availability across three district stations over the weekend. Two stations restored 24-hour victim-friendly room staffing after joint civic escalation.',
     mediaType: 'image',
     mediaUrl: '/src/assets/images/gbv_solidarity_march_1797196935475.jpg',
+    factClassification: 'Verified Official Record',
+    contentWarning: 'Discussion of gender-based violence response delays and trauma support.',
     verificationStatus: 'Verified Evidence',
     likesCount: 68,
     solidarityCount: 54,
@@ -85,7 +123,7 @@ export const SEED_POSTS: CivicPost[] = [
     province: 'KwaZulu-Natal',
     title: 'Field Dispatch: Reviewing Stalled Rural Clinic Infrastructure Contracts',
     content:
-      'Watch our 28-second field dispatch reviewing municipal bill-of-quantities records where contracted boreholes remained unbuilt 11 months past invoice settlement.',
+      'Watch our 28-second field dispatch reviewing municipal bill-of-quantities records where contracted boreholes remained unbuilt 11 months past invoice settlement. Allegation remains under formal SIU audit review.',
     mediaType: 'reel',
     mediaUrl: '/src/assets/images/reel_community_watch_1797196933312.jpg',
     reelDurationSec: 28,
@@ -95,6 +133,7 @@ export const SEED_POSTS: CivicPost[] = [
       '00:18 — Anonymous whistleblower dossier logged under ANON-8K4M2P',
       '00:24 — Escalated to Special Investigating Unit & Public Protector',
     ],
+    factClassification: 'Allegation — Unverified',
     verificationStatus: 'Under Review',
     likesCount: 51,
     solidarityCount: 27,
@@ -127,6 +166,7 @@ export const SEED_POSTS: CivicPost[] = [
       'Magistrates courts across all nine provinces have adopted standardized digital tracking for interim protection orders under the Domestic Violence Amendment Act. Survivors can request case tracking references without disclosing residential addresses publicly.',
     mediaType: 'image',
     mediaUrl: '/src/assets/images/courthouse_oversight_1797196933901.jpg',
+    factClassification: 'Verified Official Record',
     verificationStatus: 'Verified Evidence',
     likesCount: 39,
     solidarityCount: 31,
@@ -135,6 +175,35 @@ export const SEED_POSTS: CivicPost[] = [
     comments: [],
     createdAt: '2026-12-11T14:20:00.000Z',
     updatedAt: '2026-12-11T14:20:00.000Z',
+  },
+  {
+    id: 'post-seed-5',
+    authorId: 'advocate-thandi',
+    authorName: 'Thandiwe Mokoena',
+    authorRole: 'Community Advocate',
+    authorAvatar: '/src/assets/images/avatar_advocate_1797196934338.jpg',
+    isAnonymous: false,
+    category: 'GBV Support & Incident',
+    province: 'Eastern Cape',
+    title: 'Audio Voice Note: Know Your Rights at Victim-Friendly Police Rooms',
+    content:
+      'Voice briefing summarizing SAPS National Instruction 7/1999: officers cannot turn away a survivor without recording an OB entry, providing medical referral, and issuing a J88 form.',
+    mediaType: 'audio',
+    audioDurationSec: 42,
+    reelCaptions: [
+      '00:00 — Duty to open a docket regardless of jurisdiction',
+      '00:15 — Free J88 medical examination & PEP access',
+      '00:30 — Escalating refusal directly to IPID (012 399 0000)',
+    ],
+    factClassification: 'Verified Official Record',
+    verificationStatus: 'Verified Evidence',
+    likesCount: 29,
+    solidarityCount: 24,
+    commentsCount: 0,
+    sharesCount: 16,
+    comments: [],
+    createdAt: '2026-12-11T09:10:00.000Z',
+    updatedAt: '2026-12-11T09:10:00.000Z',
   },
 ];
 
@@ -152,6 +221,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Delayed victim-friendly room intake at district police station',
     publicSummary: 'Zero-knowledge encrypted GBV response delay report; emergency shelter liaison dispatched.',
     status: 'Resolved',
+    pipelineStage: 'Resolved',
+    factTier: 'Verified Official Finding',
     responseHours: 5.5,
     followUpNotes: [],
     createdAt: '2026-12-07T09:15:00.000Z',
@@ -170,6 +241,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Clinic borehole procurement paid without physical delivery',
     publicSummary: 'Encrypted whistleblower dossier documenting R2.4M municipal infrastructure variance.',
     status: 'Escalated',
+    pipelineStage: 'Referred',
+    factTier: 'Under Investigation',
     responseHours: 18,
     followUpNotes: [],
     createdAt: '2026-12-08T11:20:00.000Z',
@@ -188,6 +261,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Unlawful roadblock solicitation reported by night-shift commuters',
     publicSummary: 'Zero-knowledge report forwarded to Independent Police Investigative Directorate.',
     status: 'Under Review',
+    pipelineStage: 'Documentation',
+    factTier: 'Allegation (Unverified)',
     responseHours: 14,
     followUpNotes: [],
     createdAt: '2026-12-09T19:00:00.000Z',
@@ -206,6 +281,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Missing forensic evidence kit stock at community health center',
     publicSummary: 'Encrypted audit log confirmed replenishment within 9 hours of escalation.',
     status: 'Resolved',
+    pipelineStage: 'Published Update',
+    factTier: 'Verified Official Finding',
     responseHours: 9,
     followUpNotes: [],
     createdAt: '2026-12-10T08:00:00.000Z',
@@ -224,6 +301,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Courtroom recording equipment offline for 3 consecutive weeks',
     publicSummary: 'Public oversight record requesting provincial justice department maintenance schedule.',
     status: 'Resolved',
+    pipelineStage: 'Resolved',
+    factTier: 'Verified Official Finding',
     responseHours: 48,
     followUpNotes: [],
     createdAt: '2026-12-10T10:30:00.000Z',
@@ -242,6 +321,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Ghost payroll entries flagged in municipal road maintenance unit',
     publicSummary: 'Zero-knowledge encrypted ledger variance submitted to provincial treasury audit.',
     status: 'Escalated',
+    pipelineStage: 'Requested',
+    factTier: 'Under Investigation',
     responseHours: 26,
     followUpNotes: [],
     createdAt: '2026-12-11T13:15:00.000Z',
@@ -260,6 +341,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Protection order service backlog exceeding 72 hours',
     publicSummary: 'Anonymous legal clinic escalation resolved via dedicated court sheriff roster.',
     status: 'Resolved',
+    pipelineStage: 'Resolved',
+    factTier: 'Verified Official Finding',
     responseHours: 11,
     followUpNotes: [],
     createdAt: '2026-12-12T07:45:00.000Z',
@@ -278,6 +361,8 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Witness intimidation complaint following municipal tender hearing',
     publicSummary: 'Encrypted witness protection referral logged; high-priority legal liaison assigned.',
     status: 'Under Review',
+    pipelineStage: 'Under Review',
+    factTier: 'Allegation (Unverified)',
     responseHours: 7,
     followUpNotes: [],
     createdAt: '2026-12-13T06:30:00.000Z',
@@ -296,12 +381,176 @@ export const SEED_REPORTS: IncidentReport[] = [
     title: 'Unexplained fuel card expenditure across idle fleet vehicles',
     publicSummary: 'Zero-knowledge financial oversight report awaiting municipal response.',
     status: 'Submitted',
+    pipelineStage: 'Submitted',
+    factTier: 'Allegation (Unverified)',
     responseHours: null,
     followUpNotes: [],
     createdAt: '2026-12-13T11:50:00.000Z',
     updatedAt: '2026-12-13T11:50:00.000Z',
   },
 ];
+
+export const SEED_EVIDENCE: EvidenceRecord[] = [
+  {
+    id: 'ev-seed-1',
+    trackingCode: 'ANON-4M9K2X',
+    title: 'SAPS District Victim-Friendly Room Staffing & Audit Directive',
+    summary:
+      'Independent oversight inspection confirmed restoration of 24-hour trauma intake staffing and forensic kit readiness following citizen documentation under ANON-4M9K2X.',
+    classification: 'Verified Official Finding',
+    category: 'Gender-Based Violence (GBV)',
+    province: 'Gauteng',
+    sourceRef: 'Provincial Civilian Secretariat Compliance Notice #2026-114',
+    sha256Hash: 'a94d8c1e7b20f31a8d92c4e15f77a0189c3b6d4e21f809c3a7e12d4451f8c2a1',
+    publishedBy: 'Oversight Compliance Desk',
+    timeline: [
+      { date: '2026-12-07', event: 'Zero-knowledge intake submitted (ANON-4M9K2X).' },
+      { date: '2026-12-07', event: 'Referred to Provincial Civilian Secretariat & shelter liaison.' },
+      { date: '2026-12-07', event: 'Verified official roster restoration published.' },
+    ],
+    createdAt: '2026-12-07T15:10:00.000Z',
+  },
+  {
+    id: 'ev-seed-2',
+    trackingCode: 'ANON-8K4M2P',
+    title: 'eThekwini Ward 12 Clinic Borehole Payment vs Physical Delivery Discrepancy',
+    summary:
+      'Whistleblower-submitted payment ledger shows R2.4M disbursed on milestone invoices. Independent site photos show no borehole pump installed. Pending Special Investigating Unit response.',
+    classification: 'Allegation — Unverified',
+    category: 'Government Corruption',
+    province: 'KwaZulu-Natal',
+    sourceRef: 'PAIA Request #KZN-8841 & Citizen Whistleblower Dossier',
+    sha256Hash: 'f4c912a8e30b1904c2b7a98d44f621e083b7c1a54920f3e88d771b2200a4c911',
+    publishedBy: 'GCL Public Oversight Desk',
+    timeline: [
+      { date: '2026-12-08', event: 'Encrypted whistleblower dossier logged.' },
+      { date: '2026-12-09', event: 'Escalated to SIU & Public Protector regional office.' },
+    ],
+    createdAt: '2026-12-09T06:00:00.000Z',
+  },
+  {
+    id: 'ev-seed-3',
+    trackingCode: 'ANON-3V6N8R',
+    title: 'Western Cape Community Health Centre Forensic Kit Restock Receipt',
+    summary:
+      'Official provincial health supply verification confirmed 48 adult and pediatric sexual assault forensic evidence kits delivered within 9 hours of civic escalation.',
+    classification: 'Corroborated Document',
+    category: 'Gender-Based Violence (GBV)',
+    province: 'Western Cape',
+    sourceRef: 'Provincial Health Depot Waybill #WC-4402',
+    sha256Hash: '7b18e934a02c558f31d47e92c11a803b66f94e2c11d08a4f2b3c88e10924b310',
+    publishedBy: 'Oversight Compliance Desk',
+    timeline: [
+      { date: '2026-12-10', event: 'Anonymous audit report filed.' },
+      { date: '2026-12-10', event: 'Depot waybill corroborated & published.' },
+    ],
+    createdAt: '2026-12-10T17:30:00.000Z',
+  },
+];
+
+export const SEED_MODERATION_FLAGS: ModerationFlag[] = [
+  {
+    id: 'flag-seed-1',
+    targetId: 'post-seed-3',
+    targetType: 'post',
+    targetTitle: 'Field Dispatch: Reviewing Stalled Rural Clinic Infrastructure Contracts',
+    reason: 'Ensure unverified contractor allegation notice remains clearly labeled prior to SIU ruling.',
+    reporterId: 'observer-pieter',
+    reporterName: 'Pieter van der Merwe',
+    status: 'Open',
+    createdAt: '2026-12-13T10:20:00.000Z',
+    updatedAt: '2026-12-13T10:20:00.000Z',
+  },
+];
+
+export const SEED_ORG_ROLES: OrgRole[] = [
+  {
+    id: 'role-admin-1',
+    email: 'bopapebriton5@gmail.com',
+    role: 'Super Admin',
+    active: true,
+    approvedBy: 'System Bootstrap',
+    createdAt: '2026-12-01T08:00:00.000Z',
+    updatedAt: '2026-12-01T08:00:00.000Z',
+  },
+  {
+    id: 'role-admin-2',
+    email: 'powerdevintegrations@gmail.com',
+    role: 'Super Admin',
+    active: true,
+    approvedBy: 'System Bootstrap',
+    createdAt: '2026-12-01T08:00:00.000Z',
+    updatedAt: '2026-12-01T08:00:00.000Z',
+  },
+];
+
+export const SEED_WORKFLOWS: WorkflowRule[] = [
+  {
+    id: 'wf-1',
+    name: 'Zero-Knowledge Immediate Safety Escalation',
+    trigger: 'Report submitted with urgency = Immediate Safety Risk',
+    action: 'Auto-escalate priority, broadcast Admin Push Alert, and link 0800 428 428 / 0663777844 protocol.',
+    enabled: true,
+    executionsCount: 3,
+    lastTriggeredAt: '2026-12-13T06:30:00.000Z',
+  },
+  {
+    id: 'wf-2',
+    name: 'Abuse & Doxxing Triage Alert',
+    trigger: 'Community member submits a Report Abuse moderation flag',
+    action: 'Notify Organization Moderation Lead via real-time push alert and lock pending audit log.',
+    enabled: true,
+    executionsCount: 1,
+    lastTriggeredAt: '2026-12-13T10:20:00.000Z',
+  },
+  {
+    id: 'wf-3',
+    name: 'Verified Official Record Publishing Sync',
+    trigger: 'Admin promotes case to Resolved + Verified Official Finding',
+    action: 'Generate SHA-256 record digest and index in public Evidence Centre timeline.',
+    enabled: true,
+    executionsCount: 3,
+    lastTriggeredAt: '2026-12-12T18:45:00.000Z',
+  },
+];
+
+export const SEED_GOVERNANCE: GovernanceConfig = {
+  popiaPolicyTitle: 'POPIA Act (Act 4 of 2013) Survivor & Whistleblower Privacy Charter',
+  popiaSummary:
+    'All sensitive submissions comply with the Protection of Personal Information Act (POPIA). Personal identifiers are minimized by design: anonymous reports encrypt narrative and location evidence in your browser via AES-GCM-256 before transmission, and private user account details live in segregated access-controlled storage.',
+  termsSummary:
+    'This public accountability platform separates unverified civic allegations from verified official findings. Community posts must respect survivor dignity, avoid unlawful defamation or doxxing, and comply with Section 159 Protected Disclosures principles.',
+  allegationNotice:
+    'Allegations reflect citizen submissions under review and do not constitute judicial findings of guilt until corroborated by official oversight bodies or court orders.',
+  faqs: [
+    {
+      id: 'faq-1',
+      question: 'How does Zero-Knowledge Anonymous Reporting protect my identity under POPIA?',
+      answer:
+        'Your narrative, exact incident location, and evidence notes are encrypted locally on your device using AES-GCM-256 derived from your private ZK-passkey. The server only receives ciphertext and a non-identifying ANON tracking code.',
+    },
+    {
+      id: 'faq-2',
+      question: 'What is the difference between an Allegation and a Verified Official Finding?',
+      answer:
+        'Every newly submitted claim is marked Allegation — Unverified until oversight analysts or partner legal clinics corroborate official court orders, PAIA releases, or depot receipts.',
+    },
+    {
+      id: 'faq-3',
+      question: 'Who has access to the Organization Admin Desk and moderation push alerts?',
+      answer:
+        'Only verified organization staff whose authenticated Google email addresses are explicitly approved in the Admin Role registry can unlock the Admin Desk or receive case triage controls.',
+    },
+  ],
+  powerDevCredit: {
+    studio: 'PowerDevIntegrations',
+    established: 'EST. since 1999',
+    email: 'powerdevintegrations@gmail.com',
+    adminDeskPhone: '0790856376',
+    reportingLinePhone: '0663777844',
+  },
+  updatedAt: '2026-12-13T08:00:00.000Z',
+};
 
 export const CHAT_CHANNELS: ChatChannel[] = [
   {
@@ -314,7 +563,7 @@ export const CHAT_CHANNELS: ChatChannel[] = [
     id: 'gbv-support-safe-space',
     name: 'GBV Support & Safe Space',
     description: 'Survivor referrals, shelter capacity checks, and victim-friendly desk advocacy.',
-    topic: '24/7 Command Centre: 0800 428 428 · USSD *120*7867#',
+    topic: '24/7 Command Centre: 0800 428 428 · Reporting Line: 0663777844',
   },
   {
     id: 'gcl-oversight-watch',
@@ -361,7 +610,7 @@ export const SEED_CHAT_MESSAGES: Record<string, ChatMessage[]> = {
       senderId: 'legal-lerato',
       senderName: 'Adv. Lerato Ndlovu',
       senderRole: 'Legal Aid Volunteer',
-      body: 'Reminder: You do NOT need a police case number first to receive emergency medical care or PEP at a Thuthuzela Care Centre. Call 0800 428 428 for immediate routing.',
+      body: 'Reminder: You do NOT need a police case number first to receive emergency medical care or PEP at a Thuthuzela Care Centre. Call 0800 428 428 or Reporting Line 0663777844.',
       reactions: { '1': 9 },
       createdAt: '2026-12-13T09:15:00.000Z',
     },
@@ -400,18 +649,18 @@ export const EMERGENCY_CONTACTS = [
     detail: 'Toll-free crisis counselling, shelter routing & SMS/USSD *120*7867#',
   },
   {
+    name: 'Platform Direct Reporting Line',
+    number: '066 377 7844',
+    detail: 'PowerDevIntegrations civic reporting & rapid triage intake line (Admin Desk: 079 085 6376)',
+  },
+  {
     name: 'SAPS Emergency Response',
     number: '10111',
     detail: 'Immediate police dispatch & Victim-Friendly Room escalation',
   },
   {
-    name: 'IPID (Police Misconduct)',
-    number: '012 399 0000',
-    detail: 'Independent Police Investigative Directorate',
-  },
-  {
-    name: 'National Anti-Corruption Hotline',
+    name: 'IPID & National Anti-Corruption Hotline',
     number: '0800 701 701',
-    detail: 'Public Service Commission anonymous corruption tip-off line',
+    detail: 'Anonymous corruption & police misconduct tip-off line (IPID: 012 399 0000)',
   },
 ];

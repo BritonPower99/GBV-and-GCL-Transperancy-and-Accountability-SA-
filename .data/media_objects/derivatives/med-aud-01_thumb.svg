@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090A0D"/>
+      <stop offset="65%" stop-color="#14191F"/>
+      <stop offset="100%" stop-color="#221B0D"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="270" fill="url(#bg)"/>
+  <rect x="24" y="24" width="432" height="222" rx="14" fill="none" stroke="#D4AF37" stroke-opacity="0.35"/>
+  <text x="48" y="113" fill="#D4AF37" font-family="sans-serif" font-size="15" font-weight="600">POWERDEV MEDIA PIPELINE</text>
+  <text x="48" y="146" fill="#F4F1EA" font-family="serif" font-size="23" font-weight="600">Legal Clinic Podcast: Obtaining a Protection Ord</text>
+</svg>

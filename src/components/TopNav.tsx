@@ -1,108 +1,212 @@
-import { BarChart3, Film, Home, MessageSquare, User } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Activity,
+  Bot,
+  FileSearch,
+  FolderKanban,
+  Globe,
+  Home,
+  Layers,
+  LayoutGrid,
+  Menu,
+  MessageSquare,
+  ShieldAlert,
+  ShieldCheck,
+  UserCircle2,
+  Video,
+  X,
+} from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
-export type AppView = 'feed' | 'reels' | 'metrics' | 'chat' | 'report' | 'profile';
+export type AppView =
+  | 'home'
+  | 'feed'
+  | 'reels'
+  | 'media'
+  | 'social_apis'
+  | 'workspace'
+  | 'metrics'
+  | 'evidence'
+  | 'assistant'
+  | 'chat'
+  | 'report'
+  | 'admin'
+  | 'profile';
 
 interface TopNavProps {
   activeView: AppView;
+  isOrgAdmin: boolean;
+  unreadAlertsCount: number;
   onNavigate: (view: AppView) => void;
 }
 
-const NAV_ITEMS: Array<{ id: AppView; label: string }> = [
-  { id: 'feed', label: 'Feed' },
+const PRIMARY_TOP_LINKS: Array<{ id: AppView; label: string }> = [
+  { id: 'home', label: 'Home' },
+  { id: 'feed', label: 'Community' },
   { id: 'reels', label: 'Reels' },
-  { id: 'metrics', label: 'Metrics' },
-  { id: 'chat', label: 'Chat' },
-  { id: 'profile', label: 'Profile' },
+  { id: 'metrics', label: 'Accountability' },
+  { id: 'assistant', label: 'AI Assistant' },
 ];
 
-export function TopNav({ activeView, onNavigate }: TopNavProps) {
+const MOBILE_ALL_MODULES: Array<{
+  id: AppView;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'feed', label: 'Community Feed', icon: LayoutGrid },
+  { id: 'reels', label: 'Reels & Research', icon: Video },
+  { id: 'media', label: 'Media Hub', icon: Layers },
+  { id: 'social_apis', label: 'Social APIs Hub', icon: Globe },
+  { id: 'workspace', label: 'Google Workspace', icon: FolderKanban },
+  { id: 'metrics', label: 'Accountability', icon: Activity },
+  { id: 'evidence', label: 'Evidence Centre', icon: FileSearch },
+  { id: 'assistant', label: 'AI Legal Assistant', icon: Bot },
+  { id: 'chat', label: 'Live Chat', icon: MessageSquare },
+  { id: 'report', label: 'Report Incident', icon: ShieldAlert },
+  { id: 'admin', label: 'Org Admin Desk', icon: ShieldCheck },
+  { id: 'profile', label: 'Profile & Theme', icon: UserCircle2 },
+];
+
+export function TopNav({
+  activeView,
+  isOrgAdmin,
+  unreadAlertsCount,
+  onNavigate,
+}: TopNavProps) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   return (
     <>
-      {/* Desktop & Mobile Top Header — Strict 3-Zone Contract */}
-      <header className="sticky top-0 z-40 h-14 md:h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line brand wordmark */}
+      <header className="sticky top-0 z-40 border-b border-stone-200 dark:border-white/10 bg-white/95 dark:bg-[#090A0D]/95 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Zone 1: Brand Identity */}
           <button
             type="button"
-            onClick={() => onNavigate('feed')}
-            className="text-base sm:text-lg font-display font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 rounded"
+            onClick={() => onNavigate('home')}
+            className="flex items-center gap-2.5 text-left shrink-0 whitespace-nowrap group"
           >
-            GBV &amp; GCL Watch
+            <BrandLogo size="md" />
+            <div className="min-w-0">
+              <div className="font-display text-sm font-bold tracking-tight text-stone-900 dark:text-[#F4F1EA] leading-tight">
+                GBV &amp; GCL
+              </div>
+              <div className="text-[11px] font-medium tracking-wide text-amber-700 dark:text-[#D4AF37] leading-tight">
+                Transparency SA
+              </div>
+            </div>
           </button>
 
-          {/* Zone 2: 5 concise single-line nav links */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeView === item.id;
+          {/* Zone 2: 5 Single-Line Primary Nav Links */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-1"
+          >
+            {PRIMARY_TOP_LINKS.map((item) => {
+              const active = activeView === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 rounded ${
-                    isActive
-                      ? 'text-slate-950 dark:text-white'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  className={`px-3.5 py-2 text-xs font-semibold tracking-wide rounded-lg whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'text-amber-800 dark:text-[#D4AF37] bg-amber-50 dark:bg-white/[0.06] border border-amber-300/60 dark:border-[#D4AF37]/40'
+                      : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-[#F4F1EA] hover:bg-stone-100 dark:hover:bg-white/[0.04]'
                   }`}
                 >
                   {item.label}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-rose-700 dark:bg-rose-500"
-                    />
-                  )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Zone 3: 1 primary CTA action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Primary Action CTA + Mobile Drawer Trigger */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('report')}
-              className={`px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-rose-600 ${
-                activeView === 'report'
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                  : 'bg-rose-700 text-white hover:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500'
-              }`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 bg-emerald-700 hover:bg-emerald-600 dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#090A0D] transition-colors cursor-pointer"
             >
-              Report Incident
+              <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Report Incident</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDrawerOpen((v) => !v)}
+              aria-label="Open platform menu"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-stone-200 dark:border-white/15 text-stone-700 dark:text-stone-200"
+            >
+              {drawerOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
+
+        {/* Mobile Full-Module Drawer */}
+        {drawerOpen && (
+          <div className="md:hidden border-t border-stone-200 dark:border-white/10 bg-white dark:bg-[#12141A] px-4 py-3 grid grid-cols-2 gap-2">
+            {MOBILE_ALL_MODULES.map((mod) => {
+              const Icon = mod.icon;
+              const active = activeView === mod.id;
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  onClick={() => {
+                    onNavigate(mod.id);
+                    setDrawerOpen(false);
+                  }}
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-medium text-left border ${
+                    active
+                      ? 'border-amber-400/60 dark:border-[#D4AF37]/50 bg-amber-50 dark:bg-[#D4AF37]/10 text-amber-900 dark:text-[#D4AF37]'
+                      : 'border-stone-200 dark:border-white/10 text-stone-700 dark:text-stone-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0 truncate">
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{mod.label}</span>
+                  </span>
+                  {mod.id === 'admin' && isOrgAdmin && unreadAlertsCount > 0 && (
+                    <span className="text-[10px] font-mono text-emerald-500 font-bold">
+                      {unreadAlertsCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </header>
 
-      {/* Mobile Bottom Thumb-Zone Navigation (14% aggregate sticky cap compliant) */}
+      {/* Mobile Bottom Navigation */}
       <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center"
+        aria-label="Mobile quick navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-stone-200 dark:border-white/10 bg-white/95 dark:bg-[#090A0D]/95 backdrop-blur-md grid grid-cols-5"
       >
-        {[
-          { id: 'feed' as AppView, label: 'Feed', icon: Home },
-          { id: 'reels' as AppView, label: 'Reels', icon: Film },
-          { id: 'metrics' as AppView, label: 'Metrics', icon: BarChart3 },
-          { id: 'chat' as AppView, label: 'Chat', icon: MessageSquare },
-          { id: 'profile' as AppView, label: 'Profile', icon: User },
-        ].map((item) => {
+        {(
+          [
+            { id: 'home', label: 'Home', icon: Home },
+            { id: 'feed', label: 'Community', icon: LayoutGrid },
+            { id: 'report', label: 'Report', icon: ShieldAlert },
+            { id: 'reels', label: 'Reels', icon: Video },
+            { id: 'profile', label: 'Profile', icon: UserCircle2 },
+          ] as Array<{ id: AppView; label: string; icon: React.ComponentType<{ className?: string }> }>
+        ).map((item) => {
           const Icon = item.icon;
-          const isActive = activeView === item.id;
+          const active = activeView === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              aria-label={item.label}
-              aria-current={isActive ? 'page' : undefined}
-              className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
-                isActive
-                  ? 'text-rose-700 dark:text-rose-400'
-                  : 'text-slate-500 dark:text-slate-400'
+              className={`py-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
+                active
+                  ? 'text-amber-700 dark:text-[#D4AF37]'
+                  : 'text-stone-500 dark:text-stone-400'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4" aria-hidden="true" />
               <span>{item.label}</span>
             </button>
           );

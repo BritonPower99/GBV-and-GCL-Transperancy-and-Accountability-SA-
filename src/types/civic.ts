@@ -68,6 +68,36 @@ export type ReportUrgency = 'Standard' | 'High Priority' | 'Immediate Safety Ris
 
 export type ReportStatus = 'Submitted' | 'Under Review' | 'Escalated' | 'Resolved';
 
+export type PipelineStage =
+  | 'Submitted'
+  | 'Under Review'
+  | 'Documentation'
+  | 'Requested'
+  | 'Referred'
+  | 'Published Update'
+  | 'Resolved';
+
+export const PIPELINE_STAGES: PipelineStage[] = [
+  'Submitted',
+  'Under Review',
+  'Documentation',
+  'Requested',
+  'Referred',
+  'Published Update',
+  'Resolved',
+];
+
+export type FactClassification =
+  | 'Verified Official Record'
+  | 'Corroborated Evidence'
+  | 'Allegation — Unverified'
+  | 'Community Dispatch';
+
+export type FactTier =
+  | 'Allegation (Unverified)'
+  | 'Under Investigation'
+  | 'Verified Official Finding';
+
 export type VerificationStatus = 'Community Report' | 'Under Review' | 'Verified Evidence';
 
 export interface PostComment {
@@ -91,10 +121,14 @@ export interface CivicPost {
   province: Province;
   title: string;
   content: string;
-  mediaType: 'text' | 'image' | 'reel';
+  mediaType: 'text' | 'image' | 'reel' | 'audio';
   mediaUrl?: string;
+  externalVideoUrl?: string;
+  audioDurationSec?: number;
   reelDurationSec?: number;
   reelCaptions?: string[];
+  factClassification: FactClassification;
+  contentWarning?: string;
   verificationStatus: VerificationStatus;
   likesCount: number;
   solidarityCount: number;
@@ -127,6 +161,8 @@ export interface IncidentReport {
   publicSummary: string;
   encryptedDetails?: EncryptedPayload;
   status: ReportStatus;
+  pipelineStage: PipelineStage;
+  factTier: FactTier;
   responseHours: number | null;
   followUpNotes: Array<{
     id: string;
@@ -165,9 +201,135 @@ export interface UserProfile {
   bio: string;
   anonymousByDefault: boolean;
   avatarUrl: string;
+  interests: string[];
+  savedPostIds: string[];
   email?: string;
   notifyOnUpdate: boolean;
   isAuthenticated: boolean;
+}
+
+export interface EvidenceRecord {
+  id: string;
+  trackingCode: string;
+  title: string;
+  summary: string;
+  classification: 'Verified Official Finding' | 'Corroborated Document' | 'Allegation — Unverified';
+  category: ReportCategory;
+  province: Province;
+  sourceRef: string;
+  externalUrl?: string;
+  sha256Hash: string;
+  publishedBy: string;
+  timeline: Array<{ date: string; event: string }>;
+  createdAt: string;
+}
+
+export interface ModerationFlag {
+  id: string;
+  targetId: string;
+  targetType: 'post' | 'comment' | 'report';
+  targetTitle: string;
+  reason: string;
+  reporterId: string;
+  reporterName: string;
+  status: 'Open' | 'Content Warning Added' | 'Removed' | 'Dismissed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OrgStaffRole = 'Super Admin' | 'Compliance Officer' | 'Moderation Lead' | 'Case Analyst';
+
+export interface OrgRole {
+  id: string;
+  email: string;
+  role: OrgStaffRole;
+  active: boolean;
+  approvedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuditLog {
+  id: string;
+  actorEmail: string;
+  action: string;
+  detail: string;
+  createdAt: string;
+}
+
+export interface SignInLog {
+  id: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  provider: string;
+  isOrgAdmin: boolean;
+  timestamp: string;
+}
+
+export interface WorkflowRule {
+  id: string;
+  name: string;
+  trigger: string;
+  action: string;
+  enabled: boolean;
+  executionsCount: number;
+  lastTriggeredAt?: string;
+}
+
+export interface GovernanceFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface GovernanceConfig {
+  popiaPolicyTitle: string;
+  popiaSummary: string;
+  termsSummary: string;
+  allegationNotice: string;
+  faqs: GovernanceFaqItem[];
+  powerDevCredit: {
+    studio: string;
+    established: string;
+    email: string;
+    adminDeskPhone: string;
+    reportingLinePhone: string;
+  };
+  updatedAt: string;
+}
+
+export interface AdminAlert {
+  id: string;
+  kind: 'report' | 'moderation' | 'workflow';
+  title: string;
+  summary: string;
+  trackingCode?: string;
+  urgency?: ReportUrgency;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface GroundingSource {
+  title: string;
+  uri: string;
+}
+
+export interface ResearchResult {
+  query: string;
+  summary: string;
+  lawsAndUpdates: string[];
+  sources: GroundingSource[];
+  generatedAt: string;
+}
+
+export interface AssistantMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  sources?: GroundingSource[];
+  suggestedView?: string;
+  createdAt: string;
 }
 
 export interface AccountabilityMetrics {

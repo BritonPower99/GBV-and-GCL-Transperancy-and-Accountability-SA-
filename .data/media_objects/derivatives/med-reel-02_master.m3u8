@@ -1,0 +1,6 @@
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-STREAM-INF:BANDWIDTH=1800000,RESOLUTION=720x1280
+/api/v1/media/stream/med-reel-02?variant=hls_720p&v=1
+#EXT-X-STREAM-INF:BANDWIDTH=650000,RESOLUTION=360x640
+/api/v1/media/stream/med-reel-02?variant=hls_360p&v=1

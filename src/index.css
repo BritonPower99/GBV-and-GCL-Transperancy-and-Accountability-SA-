@@ -3,9 +3,17 @@
 
 @layer base {
   :root {
+    --font-editorial: 'Cormorant Garamond', Georgia, serif;
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --bg-obsidian: #090A0D;
+    --surface-obsidian: #12141A;
+    --surface-elevated: #181B23;
+    --accent-gold: #D4AF37;
+    --accent-gold-soft: #E5C158;
+    --accent-emerald: #10B981;
   }
 
   body {
@@ -18,6 +26,12 @@
     text-wrap: balance;
   }
 
+  .font-editorial {
+    font-family: var(--font-editorial);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
   .font-mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
@@ -26,6 +40,34 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes broadcastWave {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateY(0px) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-1.5px) scale(1.03);
+  }
+}
+
+@keyframes goldGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.25));
+  }
+  50% {
+    filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.55));
+  }
+}
+
+.animate-broadcast-wave {
+  animation: broadcastWave 2.8s ease-in-out infinite;
+}
+
+.animate-gold-glow {
+  animation: goldGlow 4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

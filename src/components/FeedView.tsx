@@ -1,30 +1,42 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowUpRight,
+  Bookmark,
   Check,
   CheckCircle2,
+  Eye,
   EyeOff,
   Film,
+  Flag,
   Heart,
   Image as ImageIcon,
+  Mic,
   MessageSquare,
   PhoneCall,
+  Play,
   Search,
   Send,
   Share2,
   ShieldCheck,
   ThumbsUp,
+  Upload,
 } from 'lucide-react';
+import {
+  COMMUNITY_GUIDELINES,
+  EMERGENCY_CONTACTS,
+  TRENDING_TOPICS,
+} from '../data/seedData';
 import {
   POST_CATEGORIES,
   PROVINCES,
   type AccountabilityMetrics,
   type CivicPost,
+  type FactClassification,
   type PostCategory,
   type Province,
   type UserProfile,
 } from '../types/civic';
-import { EMERGENCY_CONTACTS } from '../data/seedData';
 import { CivicImage } from './CivicImage';
 import type { AppView } from './TopNav';
 
@@ -33,6 +45,17 @@ interface FeedViewProps {
   metrics: AccountabilityMetrics;
   profile: UserProfile;
   loading: boolean;
+  savedOnlyFilter?: boolean;
+  onClearSavedFilter?: () => void;
+  onToggleSave: (postId: string) => void;
+  onFlagContent: (payload: {
+    targetId: string;
+    targetType: 'post' | 'comment' | 'report';
+    targetTitle: string;
+    reason: string;
+    reporterId: string;
+    reporterName: string;
+  }) => Promise<unknown>;
   onCreatePost: (payload: {
     authorId: string;
     authorName: string;
@@ -43,8 +66,10 @@ interface FeedViewProps {
     province: Province;
     title: string;
     content: string;
-    mediaType: 'text' | 'image' | 'reel';
+    mediaType: 'text' | 'image' | 'reel' | 'audio';
     mediaUrl?: string;
+    factClassification?: FactClassification;
+    contentWarning?: string;
   }) => Promise<CivicPost>;
   onReact: (postId: string, type: 'like' | 'solidarity', active: boolean) => Promise<void>;
   onShare: (postId: string) => Promise<void>;
@@ -60,6 +85,7 @@ interface FeedViewProps {
   ) => Promise<CivicPost>;
   onNavigate: (view: AppView) => void;
   onOpenReels: (postId: string) => void;
+  onInspectCode: (code: string) => void;
 }
 
 const PRESET_MEDIA: Array<{ label: string; url: string }> = [
@@ -74,23 +100,31 @@ export function FeedView({
   metrics,
   profile,
   loading,
+  savedOnlyFilter = false,
+  onClearSavedFilter,
+  onToggleSave,
+  onFlagContent,
   onCreatePost,
   onReact,
   onShare,
   onAddComment,
   onNavigate,
   onOpenReels,
+  onInspectCode,
 }: FeedViewProps) {
-  const [categoryFilter, setCategoryFilter] = useState<'All' | PostCategory>('All');
+  const [categoryFilter, setCategoryFilter] = useState<'All' | PostCategory | 'Saved'>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [quickTrackCode, setQuickTrackCode] = useState('');
 
   // Composer state
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<PostCategory>('Government Corruption & Lawlessness');
   const [province, setProvince] = useState<Province>(profile.province);
-  const [mediaType, setMediaType] = useState<'text' | 'image' | 'reel'>('text');
+  const [mediaType, setMediaType] = useState<'text' | 'image' | 'reel' | 'audio'>('text');
   const [mediaUrl, setMediaUrl] = useState('');
+  const [factClassification, setFactClassification] = useState<FactClassification>('Community Dispatch');
+  const [contentWarning, setContentWarning] = useState('');
   const [postAnonymous, setPostAnonymous] = useState<boolean>(profile.anonymousByDefault);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [submittingPost, setSubmittingPost] = useState(false);
@@ -98,21 +132,50 @@ export function FeedView({
   // Per-post interactive states
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [solidarityIds, setSolidarityIds] = useState<Record<string, boolean>>({});
+  const [revealedCwIds, setRevealedCwIds] = useState<Record<string, boolean>>({});
   const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [flaggingId, setFlaggingId] = useState<string | null>(null);
+  const [flagReason, setFlagReason] = useState('');
+  const [flagConfirmation, setFlagConfirmation] = useState<string | null>(null);
+  const [speakingPostId, setSpeakingPostId] = useState<string | null>(null);
+
+  const effectiveFilter = savedOnlyFilter ? 'Saved' : categoryFilter;
 
   const filteredPosts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim().toLowerCase().replace(/^#/, '');
     return posts.filter((post) => {
-      if (categoryFilter !== 'All' && post.category !== categoryFilter) return false;
+      if (effectiveFilter === 'Saved') {
+        if (!profile.savedPostIds.includes(post.id)) return false;
+      } else if (effectiveFilter !== 'All' && post.category !== effectiveFilter) {
+        return false;
+      }
       if (q) {
-        const hay = `${post.title} ${post.content} ${post.province} ${post.authorName} ${post.category}`.toLowerCase();
+        const hay =
+          `${post.title} ${post.content} ${post.province} ${post.authorName} ${post.category} ${post.factClassification}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [posts, categoryFilter, searchQuery]);
+  }, [posts, effectiveFilter, searchQuery, profile.savedPostIds]);
+
+  const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1_800_000) {
+      setComposerError('Please choose an image smaller than 1.8 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setMediaUrl(reader.result);
+        setComposerError(null);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handlePublishPost = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,11 +203,17 @@ export function FeedView({
         title: title.trim(),
         content: content.trim(),
         mediaType,
-        mediaUrl: mediaType !== 'text' ? mediaUrl.trim() || PRESET_MEDIA[0].url : undefined,
+        mediaUrl:
+          mediaType === 'image' || mediaType === 'reel'
+            ? mediaUrl.trim() || PRESET_MEDIA[0].url
+            : undefined,
+        factClassification,
+        contentWarning: contentWarning.trim() || undefined,
       });
       setTitle('');
       setContent('');
       setMediaUrl('');
+      setContentWarning('');
       setMediaType('text');
     } catch (err) {
       setComposerError(err instanceof Error ? err.message : 'Unable to publish update.');
@@ -170,7 +239,7 @@ export function FeedView({
     try {
       await navigator.clipboard.writeText(shareUrl);
     } catch {
-      // Clipboard may be blocked in headless contexts; still provide clean UI feedback
+      // Clipboard blocked in headless mode
     }
     setCopiedId(post.id);
     setTimeout(() => {
@@ -193,6 +262,42 @@ export function FeedView({
     setCommentDrafts((prev) => ({ ...prev, [postId]: '' }));
   };
 
+  const handleSubmitFlag = async (e: React.FormEvent, post: CivicPost) => {
+    e.preventDefault();
+    if (flagReason.trim().length < 4) return;
+    try {
+      await onFlagContent({
+        targetId: post.id,
+        targetType: 'post',
+        targetTitle: post.title,
+        reason: flagReason.trim(),
+        reporterId: profile.uid,
+        reporterName: profile.displayName,
+      });
+      setFlaggingId(null);
+      setFlagReason('');
+      setFlagConfirmation(`Reported "${post.title}" to the Organization Moderation Team.`);
+      setTimeout(() => setFlagConfirmation(null), 4000);
+    } catch {
+      // handled gracefully
+    }
+  };
+
+  const handleToggleVoiceBrief = (post: CivicPost) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (speakingPostId === post.id) {
+      window.speechSynthesis.cancel();
+      setSpeakingPostId(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(`${post.title}. ${post.content}`);
+    utter.onend = () => setSpeakingPostId(null);
+    utter.onerror = () => setSpeakingPostId(null);
+    setSpeakingPostId(post.id);
+    window.speechSynthesis.speak(utter);
+  };
+
   const formatTimestamp = (iso: string) => {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return 'Recently';
@@ -205,174 +310,174 @@ export function FeedView({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      {/* Editorial Header Banner */}
-      <div className="mb-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
-        <div className="max-w-2xl">
-          <p className="text-xs font-medium text-rose-700 dark:text-rose-400 mb-1">
-            South Africa Civic Accountability Feed
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-slate-950 dark:text-white">
-            GBV &amp; GCL Transparency and Accountability
+    <div className="space-y-6">
+      {/* Header Banner */}
+      <div className="rounded-xl border border-stone-200 dark:border-[#D4AF37]/25 bg-white dark:bg-[#12141A] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="text-xs font-mono uppercase tracking-wider text-amber-700 dark:text-[#D4AF37]">
+            Community Feed · Verified Dispatches &amp; Moderation
+          </div>
+          <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-stone-900 dark:text-[#F4F1EA] mt-1">
+            Social Accountability Dashboard
           </h1>
-          <p className="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            Share verified community updates, watch field dispatch reels, coordinate in live channels, or submit zero-knowledge encrypted incident reports.
-          </p>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => onNavigate('report')}
-            className="px-4 py-2.5 text-sm font-semibold text-white bg-rose-700 hover:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500 rounded-lg transition-colors whitespace-nowrap"
+            className="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-700 dark:bg-[#10B981] text-white dark:text-[#090A0D] cursor-pointer"
           >
             File Zero-Knowledge Report
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('metrics')}
-            className="px-4 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+            onClick={() => onNavigate('evidence')}
+            className="px-4 py-2 text-xs font-semibold rounded-lg border border-stone-300 dark:border-[#D4AF37]/40 text-stone-800 dark:text-[#D4AF37] cursor-pointer"
           >
-            Live Metrics
+            Evidence Centre
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {flagConfirmation && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-500/40 bg-emerald-50 dark:bg-[#10B981]/10 px-4 py-3 text-xs font-medium text-emerald-900 dark:text-[#10B981]"
+        >
+          {flagConfirmation}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Main Feed Column */}
         <div className="lg:col-span-8 space-y-5">
-          {/* Post Composer */}
+          {/* Social Composer */}
           <section
             aria-label="Create civic update"
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5"
+            className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-[#D4AF37]/25 rounded-xl p-5 space-y-4"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3.5">
-              <h2 className="text-base font-display font-semibold text-slate-900 dark:text-white">
-                Share an Update or Field Evidence
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h2 className="text-sm font-display font-bold text-stone-900 dark:text-[#F4F1EA]">
+                Share Update, Evidence Photo, Reel or Voice Dispatch
               </h2>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap shrink-0">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-stone-700 dark:text-stone-300 cursor-pointer select-none whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={postAnonymous}
                   onChange={(e) => setPostAnonymous(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-rose-700 focus:ring-rose-600"
+                  className="w-4 h-4 rounded border-stone-300 accent-[#D4AF37]"
                 />
-                <EyeOff className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <EyeOff className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span>Post Anonymously</span>
               </label>
             </div>
 
             <form onSubmit={handlePublishPost} className="space-y-3">
-              <div>
-                <label htmlFor="feed-post-title" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Update Headline
-                </label>
-                <input
-                  id="feed-post-title"
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Ward 14 Clinic Water Supply Audit Findings"
-                  maxLength={160}
-                  className="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-600"
-                />
+              <input
+                id="feed-post-title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Headline (e.g., Ward 14 Clinic Water Supply Audit Findings)"
+                maxLength={160}
+                aria-label="Post headline"
+                className="w-full px-3.5 py-2.5 text-sm bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA] placeholder:text-stone-400"
+              />
+
+              <textarea
+                id="feed-post-content"
+                rows={2}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Share observations, policy notes, or support contacts. Never expose survivor identities."
+                maxLength={2000}
+                aria-label="Post details"
+                className="w-full px-3.5 py-2.5 text-sm bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA] placeholder:text-stone-400"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <select
+                  aria-label="Post category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as PostCategory)}
+                  className="px-3 py-2 text-xs bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
+                >
+                  {POST_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Post province"
+                  value={province}
+                  onChange={(e) => setProvince(e.target.value as Province)}
+                  className="px-3 py-2 text-xs bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
+                >
+                  {PROVINCES.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Evidence classification"
+                  value={factClassification}
+                  onChange={(e) => setFactClassification(e.target.value as FactClassification)}
+                  className="px-3 py-2 text-xs bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
+                >
+                  <option value="Community Dispatch">Community Dispatch</option>
+                  <option value="Allegation — Unverified">Allegation — Unverified</option>
+                  <option value="Corroborated Evidence">Corroborated Evidence</option>
+                </select>
+
+                <select
+                  aria-label="Media format"
+                  value={mediaType}
+                  onChange={(e) => setMediaType(e.target.value as 'text' | 'image' | 'reel' | 'audio')}
+                  className="px-3 py-2 text-xs bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
+                >
+                  <option value="text">Text Dispatch</option>
+                  <option value="image">Photo Evidence</option>
+                  <option value="reel">Video Reel</option>
+                  <option value="audio">Audio Voice Note</option>
+                </select>
               </div>
 
-              <div>
-                <label htmlFor="feed-post-content" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Details &amp; Context
-                </label>
-                <textarea
-                  id="feed-post-content"
-                  rows={2}
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Describe what happened, verified observations, or community support needed. Never expose survivor identities."
-                  maxLength={2000}
-                  className="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-600"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label htmlFor="feed-post-category" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    Category
-                  </label>
-                  <select
-                    id="feed-post-category"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as PostCategory)}
-                    className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-600"
-                  >
-                    {POST_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="feed-post-province" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    Province
-                  </label>
-                  <select
-                    id="feed-post-province"
-                    value={province}
-                    onChange={(e) => setProvince(e.target.value as Province)}
-                    className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-600"
-                  >
-                    {PROVINCES.map((prov) => (
-                      <option key={prov} value={prov}>
-                        {prov}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="feed-post-media-type" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    Format
-                  </label>
-                  <select
-                    id="feed-post-media-type"
-                    value={mediaType}
-                    onChange={(e) => setMediaType(e.target.value as 'text' | 'image' | 'reel')}
-                    className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-600"
-                  >
-                    <option value="text">Text Update</option>
-                    <option value="image">Photo Evidence</option>
-                    <option value="reel">Video Reel</option>
-                  </select>
-                </div>
-              </div>
-
-              {mediaType !== 'text' && (
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="feed-media-url" className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              {(mediaType === 'image' || mediaType === 'reel') && (
+                <div className="pt-3 border-t border-stone-200 dark:border-white/10 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
                       {mediaType === 'reel' ? <Film className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
-                      <span>Media Visual Path or URL</span>
+                      <span>Select scene preset, paste URL, or upload photo</span>
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amber-400/50 text-[11px] font-semibold text-amber-800 dark:text-[#D4AF37] cursor-pointer">
+                      <Upload className="w-3 h-3" />
+                      <span>Upload Photo</span>
+                      <input type="file" accept="image/*" onChange={handleImageFileUpload} className="sr-only" />
                     </label>
-                    <span className="text-xs text-slate-500">Pick documentary preset or paste URL</span>
                   </div>
+
                   <input
-                    id="feed-media-url"
                     type="text"
-                    value={mediaUrl}
+                    value={mediaUrl.startsWith('data:') ? '[Uploaded Photo Ready]' : mediaUrl}
                     onChange={(e) => setMediaUrl(e.target.value)}
                     placeholder="/src/assets/images/civic_hero_assembly_1797196934392.jpg"
-                    className="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100"
+                    className="w-full px-3 py-2 text-xs font-mono bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
                   />
+
                   <div className="flex flex-wrap gap-2">
                     {PRESET_MEDIA.map((preset) => (
                       <button
                         key={preset.url}
                         type="button"
                         onClick={() => setMediaUrl(preset.url)}
-                        className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+                        className={`px-2.5 py-1 text-xs font-medium rounded border cursor-pointer ${
                           mediaUrl === preset.url
-                            ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            ? 'bg-[#D4AF37] text-[#090A0D] border-[#D4AF37]'
+                            : 'border-stone-200 dark:border-white/15 text-stone-700 dark:text-stone-300'
                         }`}
                       >
                         {preset.label}
@@ -382,95 +487,98 @@ export function FeedView({
                 </div>
               )}
 
-              {composerError && (
-                <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
-                  {composerError}
-                </p>
-              )}
-
-              <div className="flex items-center justify-between gap-4 pt-1">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Posting as{' '}
-                  <span className="font-medium text-slate-800 dark:text-slate-200">
-                    {postAnonymous ? 'Anonymous Whistleblower' : profile.displayName}
-                  </span>
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <input
+                  type="text"
+                  value={contentWarning}
+                  onChange={(e) => setContentWarning(e.target.value)}
+                  placeholder="Optional Content Warning (e.g., Sensitive GBV trauma note)"
+                  maxLength={160}
+                  className="flex-1 px-3 py-1.5 text-xs bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
+                />
                 <button
                   type="submit"
                   disabled={submittingPost}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-[#D4AF37] to-[#B68E23] text-[#090A0D] hover:brightness-105 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-3.5 h-3.5" />
                   <span>{submittingPost ? 'Publishing...' : 'Publish Update'}</span>
                 </button>
               </div>
+
+              {composerError && (
+                <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {composerError}
+                </p>
+              )}
             </form>
           </section>
 
-          {/* Search & Category Segmented Filter */}
+          {/* Search & Category / Saved Tabs */}
           <div className="space-y-3">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 aria-label="Search civic feed posts"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search updates by province, municipality, or topic..."
-                className="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-600"
+                placeholder="Search posts, #hashtags, provinces, or allegation records..."
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA] placeholder:text-stone-400"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
-              {(['All', ...POST_CATEGORIES] as const).map((cat) => {
-                const active = categoryFilter === cat;
+            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-stone-100 dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-lg">
+              {(['All', ...POST_CATEGORIES, 'Saved'] as const).map((cat) => {
+                const active = effectiveFilter === cat;
                 return (
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setCategoryFilter(cat)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors ${
+                    onClick={() => {
+                      if (cat !== 'Saved' && onClearSavedFilter) onClearSavedFilter();
+                      setCategoryFilter(cat);
+                    }}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
                       active
-                        ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                        ? 'bg-white dark:bg-[#181B23] text-stone-900 dark:text-[#D4AF37] shadow-xs'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                     }`}
                   >
-                    {cat}
+                    {cat === 'Saved' ? `Saved (${profile.savedPostIds.length})` : cat}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Feed List */}
+          {/* Posts List */}
           {loading ? (
             <div className="space-y-4">
               {[1, 2].map((skeleton) => (
                 <div
                   key={skeleton}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-3 animate-pulse"
+                  className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-6 space-y-3 animate-pulse"
                 >
-                  <div className="h-4 w-1/3 bg-slate-200 dark:bg-slate-800 rounded" />
-                  <div className="h-6 w-3/4 bg-slate-200 dark:bg-slate-800 rounded" />
-                  <div className="h-20 w-full bg-slate-100 dark:bg-slate-800/60 rounded" />
+                  <div className="h-4 w-1/3 bg-stone-200 dark:bg-white/10 rounded" />
+                  <div className="h-6 w-3/4 bg-stone-200 dark:bg-white/10 rounded" />
+                  <div className="h-20 w-full bg-stone-100 dark:bg-white/5 rounded" />
                 </div>
               ))}
             </div>
           ) : filteredPosts.length === 0 ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center space-y-3">
-              <p className="text-base font-medium text-slate-900 dark:text-white">
+            <div className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-8 text-center space-y-3">
+              <p className="text-base font-semibold text-stone-900 dark:text-[#F4F1EA]">
                 No updates match your current filter
-              </p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Try clearing the search query or switching back to all categories.
               </p>
               <button
                 type="button"
                 onClick={() => {
+                  if (onClearSavedFilter) onClearSavedFilter();
                   setCategoryFilter('All');
                   setSearchQuery('');
                 }}
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded-lg"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#D4AF37] text-[#090A0D]"
               >
                 Reset Filters
               </button>
@@ -480,106 +588,168 @@ export function FeedView({
               {filteredPosts.map((post) => {
                 const liked = Boolean(likedIds[post.id]);
                 const solidarity = Boolean(solidarityIds[post.id]);
+                const isSaved = profile.savedPostIds.includes(post.id);
                 const commentsOpen = Boolean(openComments[post.id]);
+                const hasCw = Boolean(post.contentWarning);
+                const cwRevealed = !hasCw || Boolean(revealedCwIds[post.id]);
+                const isVerifiedFact =
+                  post.factClassification.startsWith('Verified') ||
+                  post.factClassification.startsWith('Corroborated');
 
                 return (
                   <article
                     key={post.id}
-                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+                    className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl overflow-hidden"
                   >
                     <div className="p-5 sm:p-6 space-y-4">
-                      {/* Author & Unboxed Metadata */}
+                      {/* Author & Verification Header */}
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           {post.authorAvatar && !post.isAnonymous ? (
                             <CivicImage
                               src={post.authorAvatar}
                               alt={post.authorName}
-                              className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                              className="w-10 h-10 rounded-full object-cover shrink-0 border border-stone-200 dark:border-[#D4AF37]/40"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            <div className="w-10 h-10 rounded-full bg-stone-100 dark:bg-[#090A0D] border border-stone-200 dark:border-[#D4AF37]/40 flex items-center justify-center shrink-0 text-xs font-semibold text-[#D4AF37]">
                               {post.isAnonymous ? 'AW' : post.authorName.slice(0, 2).toUpperCase()}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                            <p className="text-sm font-semibold text-stone-900 dark:text-[#F4F1EA] truncate">
                               {post.authorName}
                             </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
                               {post.authorRole} · {post.province} · {formatTimestamp(post.createdAt)}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-xs font-medium shrink-0 text-slate-700 dark:text-slate-300">
-                          {post.verificationStatus === 'Verified Evidence' && (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <div
+                          className={`flex items-center gap-1.5 text-xs font-mono font-semibold shrink-0 ${
+                            isVerifiedFact
+                              ? 'text-emerald-700 dark:text-[#10B981]'
+                              : 'text-amber-700 dark:text-[#D4AF37]'
+                          }`}
+                        >
+                          {isVerifiedFact ? (
+                            <CheckCircle2 className="w-4 h-4" />
+                          ) : (
+                            <AlertTriangle className="w-4 h-4" />
                           )}
-                          <span>{post.verificationStatus}</span>
+                          <span>{post.factClassification}</span>
                         </div>
                       </div>
 
-                      {/* Headline, Category Kicker & Body */}
-                      <div className="space-y-2">
-                        <p className="text-xs font-medium text-rose-700 dark:text-rose-400">
-                          {post.category}
-                        </p>
-                        <h3 className="text-lg font-display font-bold text-slate-950 dark:text-white leading-snug">
-                          {post.title}
-                        </h3>
-                        <p className="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed">
-                          {post.content}
-                        </p>
-                      </div>
-
-                      {/* Media Slot */}
-                      {post.mediaType === 'image' && post.mediaUrl && (
-                        <div className="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800">
-                          <CivicImage
-                            src={post.mediaUrl}
-                            alt={post.title}
-                            className="w-full h-72 object-cover"
-                            fallbackTitle={post.title}
-                          />
-                        </div>
-                      )}
-
-                      {post.mediaType === 'reel' && (
-                        <div className="relative rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950">
-                          <CivicImage
-                            src={post.mediaUrl}
-                            alt={post.title}
-                            className="w-full h-72 object-cover opacity-80"
-                            fallbackTitle={post.title}
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex flex-col justify-end p-5">
-                            <p className="text-xs font-mono text-slate-200 mb-1">
-                              Field Reel · {post.reelDurationSec || 24}s
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => onOpenReels(post.id)}
-                              className="self-start inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-white hover:bg-slate-100 rounded-lg transition-colors"
-                            >
-                              <Film className="w-4 h-4" />
-                              <span>Watch in Reels Player</span>
-                            </button>
+                      {/* Content Warning Gate */}
+                      {hasCw && !cwRevealed ? (
+                        <div className="rounded-lg border border-amber-400/50 dark:border-[#D4AF37]/40 bg-amber-50/70 dark:bg-[#090A0D] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-[#E5C158]">
+                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                            <div>
+                              <span className="font-semibold">Content Warning:</span> {post.contentWarning}
+                            </div>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedCwIds((prev) => ({ ...prev, [post.id]: true }))
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#D4AF37] text-[#090A0D] shrink-0 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Reveal Dispatch</span>
+                          </button>
                         </div>
+                      ) : (
+                        <>
+                          <div className="space-y-2">
+                            <p className="text-xs font-mono text-amber-700 dark:text-[#D4AF37]">
+                              {post.category}
+                            </p>
+                            <h3 className="text-lg font-display font-bold text-stone-950 dark:text-[#F4F1EA] leading-snug">
+                              {post.title}
+                            </h3>
+                            <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+                              {post.content}
+                            </p>
+                          </div>
+
+                          {post.mediaType === 'image' && post.mediaUrl && (
+                            <div className="rounded-lg overflow-hidden border border-stone-200 dark:border-white/10">
+                              <CivicImage
+                                src={post.mediaUrl}
+                                alt={post.title}
+                                className="w-full h-72 object-cover"
+                                fallbackTitle={post.title}
+                              />
+                            </div>
+                          )}
+
+                          {post.mediaType === 'audio' && (
+                            <div className="rounded-lg border border-amber-400/30 dark:border-[#D4AF37]/30 bg-stone-50 dark:bg-[#090A0D] p-4 flex items-center justify-between gap-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-[#D4AF37]/15 text-[#D4AF37] flex items-center justify-center shrink-0">
+                                  <Mic className="w-5 h-5" />
+                                </div>
+                                <div>
+                                  <div className="text-xs font-semibold text-stone-900 dark:text-[#F4F1EA]">
+                                    Voice Briefing ({post.audioDurationSec || 35}s)
+                                  </div>
+                                  <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                                    Accessible audio narration of verified legal rights
+                                  </div>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleVoiceBrief(post)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-700 dark:bg-[#10B981] text-white dark:text-[#090A0D] cursor-pointer shrink-0"
+                              >
+                                <Play className="w-3.5 h-3.5" />
+                                <span>{speakingPostId === post.id ? 'Stop Audio' : 'Listen'}</span>
+                              </button>
+                            </div>
+                          )}
+
+                          {post.mediaType === 'reel' && (
+                            <div className="relative rounded-lg overflow-hidden border border-stone-200 dark:border-white/10 bg-stone-950">
+                              <CivicImage
+                                src={post.mediaUrl}
+                                alt={post.title}
+                                className="w-full h-72 object-cover opacity-80"
+                                fallbackTitle={post.title}
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent flex flex-col justify-end p-5">
+                                <p className="text-xs font-mono text-[#D4AF37] mb-1">
+                                  Field Reel · {post.reelDurationSec || 24}s
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenReels(post.id)}
+                                  className="self-start inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#D4AF37] text-[#090A0D] rounded-lg cursor-pointer"
+                                >
+                                  <Film className="w-4 h-4" />
+                                  <span>Watch in Reels Studio</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
 
                       {/* Action Bar */}
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1 sm:gap-2">
+                      <div className="pt-3 border-t border-stone-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1">
                           <button
                             type="button"
                             onClick={() => handleToggleReact(post.id, 'like')}
                             aria-pressed={liked}
-                            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                            className={`min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
                               liked
-                                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                ? 'bg-[#D4AF37] text-[#090A0D]'
+                                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/[0.06]'
                             }`}
                           >
                             <ThumbsUp className="w-3.5 h-3.5" />
@@ -591,10 +761,10 @@ export function FeedView({
                             type="button"
                             onClick={() => handleToggleReact(post.id, 'solidarity')}
                             aria-pressed={solidarity}
-                            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                            className={`min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
                               solidarity
-                                ? 'bg-rose-700 text-white dark:bg-rose-600'
-                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                ? 'bg-emerald-700 dark:bg-[#10B981] text-white dark:text-[#090A0D]'
+                                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/[0.06]'
                             }`}
                           >
                             <Heart className="w-3.5 h-3.5" />
@@ -608,58 +778,118 @@ export function FeedView({
                               setOpenComments((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
                             }
                             aria-expanded={commentsOpen}
-                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                            className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/[0.06] rounded-lg cursor-pointer"
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
-                            <span>Comments</span>
+                            <span>Reply</span>
                             <span className="font-mono tabular-nums">{post.commentsCount}</span>
                           </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleSharePost(post)}
-                          className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                        >
-                          {copiedId === post.id ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              <span className="text-emerald-700 dark:text-emerald-400">Link Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Share2 className="w-3.5 h-3.5" />
-                              <span>Share</span>
-                              <span className="font-mono tabular-nums">{post.sharesCount}</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onToggleSave(post.id)}
+                            aria-pressed={isSaved}
+                            className={`min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
+                              isSaved
+                                ? 'text-amber-700 dark:text-[#D4AF37] bg-amber-50 dark:bg-[#D4AF37]/15'
+                                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/[0.06]'
+                            }`}
+                          >
+                            <Bookmark className="w-3.5 h-3.5" />
+                            <span>{isSaved ? 'Saved' : 'Save'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleSharePost(post)}
+                            className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/[0.06] rounded-lg cursor-pointer"
+                          >
+                            {copiedId === post.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                <span className="text-emerald-600 dark:text-[#10B981]">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Share2 className="w-3.5 h-3.5" />
+                                <span className="font-mono tabular-nums">{post.sharesCount}</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFlaggingId(flaggingId === post.id ? null : post.id)
+                            }
+                            aria-label="Report abuse or moderation concern"
+                            className="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg cursor-pointer"
+                          >
+                            <Flag className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Report</span>
+                          </button>
+                        </div>
                       </div>
+
+                      {/* Inline Moderation / Abuse Reporting Form */}
+                      {flaggingId === post.id && (
+                        <form
+                          onSubmit={(e) => handleSubmitFlag(e, post)}
+                          className="pt-3 border-t border-stone-200 dark:border-white/10 flex flex-col sm:flex-row gap-2"
+                        >
+                          <input
+                            type="text"
+                            required
+                            minLength={4}
+                            value={flagReason}
+                            onChange={(e) => setFlagReason(e.target.value)}
+                            placeholder="Reason for Moderation Team review (e.g., PII risk, unverified defamation)..."
+                            className="flex-1 px-3 py-2 text-xs bg-stone-50 dark:bg-[#090A0D] border border-rose-400/50 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
+                          />
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="submit"
+                              className="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-700 text-white cursor-pointer"
+                            >
+                              Send to Moderation
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFlaggingId(null)}
+                              className="px-2.5 py-2 text-xs text-stone-500 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      )}
 
                       {/* Comments Thread */}
                       {commentsOpen && (
-                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                        <div className="pt-3 border-t border-stone-200 dark:border-white/10 space-y-3">
                           {post.comments.length === 0 ? (
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                              No comments yet. Add verified context or constructive support below.
+                            <p className="text-xs text-stone-500 dark:text-stone-400">
+                              No replies yet. Add verified context or constructive support below.
                             </p>
                           ) : (
                             <ul className="space-y-2.5">
                               {post.comments.map((cmt) => (
                                 <li
                                   key={cmt.id}
-                                  className="p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 rounded-lg"
+                                  className="p-3 bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/10 rounded-lg"
                                 >
                                   <div className="flex items-center justify-between gap-2 mb-1">
-                                    <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                                    <span className="text-xs font-semibold text-stone-900 dark:text-[#F4F1EA]">
                                       {cmt.authorName}
                                       {cmt.authorRole ? ` · ${cmt.authorRole}` : ''}
                                     </span>
-                                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
                                       {formatTimestamp(cmt.createdAt)}
                                     </span>
                                   </div>
-                                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                                  <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
                                     {cmt.body}
                                   </p>
                                 </li>
@@ -678,13 +908,13 @@ export function FeedView({
                               onChange={(e) =>
                                 setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
                               }
-                              placeholder="Write a comment..."
+                              placeholder="Write a reply..."
                               maxLength={600}
-                              className="flex-1 px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-600"
+                              className="flex-1 px-3 py-2 text-xs bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
                             />
                             <button
                               type="submit"
-                              className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 rounded-lg whitespace-nowrap"
+                              className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#D4AF37] text-[#090A0D] cursor-pointer"
                             >
                               Reply
                             </button>
@@ -699,85 +929,119 @@ export function FeedView({
           )}
         </div>
 
-        {/* Right Accountability & Emergency Rail */}
-        <aside className="lg:col-span-4 space-y-6">
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-display font-bold text-slate-900 dark:text-white">
-                Accountability Snapshot
+        {/* Right Rail: Trending Topics, Report Status Tracker, Community Guidelines, Helplines */}
+        <aside className="lg:col-span-4 space-y-5">
+          {/* Trending Topics */}
+          <section className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-[#D4AF37]/25 rounded-xl p-5 space-y-3">
+            <h2 className="text-sm font-display font-bold text-amber-800 dark:text-[#D4AF37]">
+              Trending Topics
+            </h2>
+            <ul className="divide-y divide-stone-200 dark:divide-white/10">
+              {TRENDING_TOPICS.map((t) => (
+                <li key={t.tag} className="py-2 first:pt-0 last:pb-0">
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery(t.tag)}
+                    className="w-full flex items-center justify-between text-left hover:text-[#D4AF37] cursor-pointer"
+                  >
+                    <span className="text-xs font-semibold text-stone-900 dark:text-[#F4F1EA]">
+                      {t.tag}
+                    </span>
+                    <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                      {t.count}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Report Status Quick Lookup */}
+          <section className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-[#D4AF37]/25 rounded-xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-display font-bold text-stone-900 dark:text-[#F4F1EA]">
+                Report Status Lookup
               </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('metrics')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-400 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-[#10B981] hover:underline"
               >
-                <span>Full Analytics</span>
+                <span>All Cases</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
-
-            <div className="grid grid-cols-2 gap-4 pt-1">
-              <div className="pb-3 border-b border-slate-100 dark:border-slate-800">
-                <p className="text-xs text-slate-500 dark:text-slate-400">Total Reports</p>
-                <p className="text-2xl font-display font-bold text-slate-950 dark:text-white font-mono tabular-nums mt-0.5">
-                  {metrics.totalReports}
-                </p>
-              </div>
-              <div className="pb-3 border-b border-slate-100 dark:border-slate-800">
-                <p className="text-xs text-slate-500 dark:text-slate-400">Resolution Rate</p>
-                <p className="text-2xl font-display font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums mt-0.5">
-                  {metrics.resolutionRatePct}%
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Median Response</p>
-                <p className="text-lg font-display font-semibold text-slate-900 dark:text-white font-mono tabular-nums mt-0.5">
-                  {metrics.medianResponseHours}h
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Escalated Cases</p>
-                <p className="text-lg font-display font-semibold text-amber-700 dark:text-amber-400 font-mono tabular-nums mt-0.5">
-                  {metrics.escalatedCount}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-slate-900 dark:text-white">
-              <ShieldCheck className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" />
-              <h2 className="text-sm font-display font-bold">Zero-Knowledge Intake</h2>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Report gender-based violence, bribery, or police misconduct with client-side AES-256-GCM encryption and zero-knowledge tracking codes.
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              Enter your zero-knowledge tracking code (e.g. <span className="font-mono">ANON-4M9K2X</span>):
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('report')}
-              className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 rounded-lg transition-colors"
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (quickTrackCode.trim()) onInspectCode(quickTrackCode.trim().toUpperCase());
+              }}
+              className="flex gap-2"
             >
-              Open Encrypted Reporting Portal
-            </button>
+              <input
+                type="text"
+                value={quickTrackCode}
+                onChange={(e) => setQuickTrackCode(e.target.value)}
+                placeholder="ANON-XXXXXX"
+                className="flex-1 px-3 py-2 text-xs font-mono bg-stone-50 dark:bg-[#090A0D] border border-stone-200 dark:border-white/15 rounded-lg text-stone-900 dark:text-[#F4F1EA]"
+              />
+              <button
+                type="submit"
+                className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#D4AF37] text-[#090A0D] cursor-pointer"
+              >
+                Track
+              </button>
+            </form>
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-stone-200 dark:border-white/10">
+              <div>
+                <div className="text-[11px] text-stone-500 dark:text-stone-400">Logged Cases</div>
+                <div className="font-mono text-lg font-bold text-stone-900 dark:text-[#F4F1EA] tabular-nums">
+                  {metrics.totalReports}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-stone-500 dark:text-stone-400">Resolution Rate</div>
+                <div className="font-mono text-lg font-bold text-emerald-700 dark:text-[#10B981] tabular-nums">
+                  {metrics.resolutionRatePct}%
+                </div>
+              </div>
+            </div>
           </section>
 
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-slate-900 dark:text-white">
-              <PhoneCall className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" />
-              <h2 className="text-sm font-display font-bold">24/7 Emergency Helplines</h2>
+          {/* Community Guidelines */}
+          <section className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-[#D4AF37]/25 rounded-xl p-5 space-y-3">
+            <h2 className="text-sm font-display font-bold text-amber-800 dark:text-[#D4AF37] flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Community Guidelines</span>
+            </h2>
+            <ol className="space-y-2 text-xs text-stone-600 dark:text-stone-300 list-decimal pl-4 leading-relaxed">
+              {COMMUNITY_GUIDELINES.map((rule, i) => (
+                <li key={i}>{rule}</li>
+              ))}
+            </ol>
+          </section>
+
+          {/* Emergency Helplines */}
+          <section className="bg-white dark:bg-[#12141A] border border-stone-200 dark:border-white/10 rounded-xl p-5 space-y-3">
+            <div className="flex items-center gap-2 text-stone-900 dark:text-[#F4F1EA]">
+              <PhoneCall className="w-4 h-4 text-emerald-600 dark:text-[#10B981] shrink-0" />
+              <h2 className="text-sm font-display font-bold">24/7 Emergency &amp; Reporting Lines</h2>
             </div>
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divide-y divide-stone-200 dark:divide-white/10">
               {EMERGENCY_CONTACTS.map((contact) => (
                 <li key={contact.name} className="py-2.5 first:pt-0 last:pb-0">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                    <span className="text-xs font-semibold text-stone-900 dark:text-[#F4F1EA]">
                       {contact.name}
                     </span>
-                    <span className="text-xs font-mono font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
+                    <span className="text-xs font-mono font-semibold text-amber-700 dark:text-[#D4AF37] tabular-nums">
                       {contact.number}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                     {contact.detail}
                   </p>
                 </li>

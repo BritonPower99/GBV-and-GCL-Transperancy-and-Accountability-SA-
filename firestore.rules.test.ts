@@ -19,3 +19,13 @@ test('firestore.rules enforces terminal state lock and bounded engagement counts
   assert.match(rules, /incoming\(\)\.likesCount <= existing\(\)\.likesCount \+ 1/);
   assert.match(rules, /incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly/);
 });
+
+test('firestore.rules restricts org_roles, moderation_flags, and audit_logs to verified admins', () => {
+  assert.match(rules, /match \/org_roles\/\{roleId\}/);
+  assert.match(rules, /allow list: if isAdmin\(\);/);
+  assert.match(rules, /match \/evidence_records\/\{recordId\}/);
+  assert.match(rules, /match \/moderation_flags\/\{flagId\}/);
+  assert.match(rules, /match \/audit_logs\/\{logId\}/);
+  assert.match(rules, /bopapebriton5@gmail\.com/);
+  assert.match(rules, /powerdevintegrations@gmail\.com/);
+});
