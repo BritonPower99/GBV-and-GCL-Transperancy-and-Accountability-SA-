@@ -12,6 +12,7 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import { registerMediaPipelineRoutes } from './src/routes/mediaRoutes';
 import { registerSocialIntegrationRoutes } from './src/routes/socialRoutes';
+import { registerScamShieldRoutes } from './src/routes/scamShieldRoutes';
 import { getOrCreateUser } from './src/db/mediaRepository';
 import {
   CHAT_CHANNELS,
@@ -1424,6 +1425,7 @@ User question: ${prompt}`,
     isOrgAdminEmail: (email: string) => Boolean(getOrgRoleForEmail(email)),
   });
   registerSocialIntegrationRoutes(app);
+  registerScamShieldRoutes(app);
 
   // --- Vite / Static Serving ---
   if (!isProduction) {

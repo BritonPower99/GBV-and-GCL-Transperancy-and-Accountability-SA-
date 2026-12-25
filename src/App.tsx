@@ -16,6 +16,7 @@ import { ProfileView } from './components/ProfileView';
 import { MediaPipelineView } from './components/MediaPipelineView';
 import { SocialApisHubView } from './components/SocialApisHubView';
 import { WorkspaceView } from './components/WorkspaceView';
+import { ScamShieldView, type ScamIntakePrefillDraft } from './components/ScamShieldView';
 import { useCivicHub } from './hooks/useCivicHub';
 
 const THEME_STORAGE_KEY = 'gbv_gcl_theme_v2';
@@ -30,6 +31,7 @@ const VALID_VIEWS: AppView[] = [
   'metrics',
   'evidence',
   'assistant',
+  'scam_shield',
   'chat',
   'report',
   'admin',
@@ -52,6 +54,7 @@ function CivicAppShell() {
   const [savedOnlyFilter, setSavedOnlyFilter] = useState(false);
   const [selectedReelId, setSelectedReelId] = useState<string | null>(null);
   const [lookupTrackingCode, setLookupTrackingCode] = useState<string | null>(null);
+  const [scamPrefillDraft, setScamPrefillDraft] = useState<ScamIntakePrefillDraft | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem(THEME_STORAGE_KEY);
@@ -93,7 +96,10 @@ function CivicAppShell() {
   };
 
   const handleNavigate = (view: AppView) => {
-    if (view !== 'report') setLookupTrackingCode(null);
+    if (view !== 'report') {
+      setLookupTrackingCode(null);
+      setScamPrefillDraft(null);
+    }
     if (view !== 'feed') setSavedOnlyFilter(false);
     setActiveView(view);
   };
@@ -215,6 +221,16 @@ function CivicAppShell() {
                 />
               )}
 
+              {activeView === 'scam_shield' && (
+                <ScamShieldView
+                  onEscalateToZeroKnowledgeIntake={(draft) => {
+                    setScamPrefillDraft(draft);
+                    setLookupTrackingCode(null);
+                    setActiveView('report');
+                  }}
+                />
+              )}
+
               {activeView === 'chat' && (
                 <ChatView
                   activeChannel={hub.activeChannel}
@@ -226,12 +242,14 @@ function CivicAppShell() {
                   onSendMessage={hub.sendChatMessage}
                   onReactMessage={hub.reactToChatMessage}
                   onLookupTrackingCode={handleLookupCode}
+                  onInspectInScamShield={() => handleNavigate('scam_shield')}
                 />
               )}
 
               {activeView === 'report' && (
                 <AnonymousReportView
                   initialLookupCode={lookupTrackingCode}
+                  initialDraft={scamPrefillDraft}
                   governance={hub.governance}
                   onSubmitReport={hub.submitAnonymousReport}
                 />
@@ -281,6 +299,9 @@ function CivicAppShell() {
             </button>
             <button type="button" onClick={() => handleNavigate('social_apis')} className="hover:text-[#D4AF37] cursor-pointer">
               Social APIs Hub
+            </button>
+            <button type="button" onClick={() => handleNavigate('scam_shield')} className="hover:text-[#D4AF37] cursor-pointer">
+              Scam Shield
             </button>
             <button type="button" onClick={() => handleNavigate('workspace')} className="hover:text-[#D4AF37] cursor-pointer">
               Google Workspace

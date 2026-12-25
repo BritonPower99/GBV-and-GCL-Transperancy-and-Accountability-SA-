@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Hash, Send, ThumbsUp, Users, Wifi, WifiOff } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Hash, Send, Shield, ThumbsUp, Users, Wifi, WifiOff } from 'lucide-react';
 import { CHAT_CHANNELS } from '../data/seedData';
 import type { ChatMessage, UserProfile } from '../types/civic';
 import type { PresenceInfo } from '../hooks/useCivicHub';
+import { evaluateOnDeviceConversationRisk } from '../utils/scamShieldLocal';
 
 interface ChatViewProps {
   activeChannel: string;
@@ -21,6 +22,7 @@ interface ChatViewProps {
   }) => Promise<void>;
   onReactMessage: (channelId: string, messageId: string) => void;
   onLookupTrackingCode: (code: string) => void;
+  onInspectInScamShield?: () => void;
 }
 
 export function ChatView({
@@ -33,6 +35,7 @@ export function ChatView({
   onSendMessage,
   onReactMessage,
   onLookupTrackingCode,
+  onInspectInScamShield,
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [linkedCode, setLinkedCode] = useState('');
@@ -42,6 +45,28 @@ export function ChatView({
 
   const channelMeta = CHAT_CHANNELS.find((c) => c.id === activeChannel) || CHAT_CHANNELS[0];
   const messages = messagesByChannel[activeChannel] || [];
+
+  // Stage 1 On-Device Screening: inspects channel messages & user draft locally with 0 bytes egress
+  const draftLocalCheck = useMemo(() => {
+    if (draft.trim().length < 8) return null;
+    const res = evaluateOnDeviceConversationRisk([
+      { id: 'draft', sender: 'Draft', text: draft.trim() },
+    ]);
+    return res.shouldEscalateToStage2 ? res : null;
+  }, [draft]);
+
+  const flaggedMessageMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+    messages.forEach((m) => {
+      const check = evaluateOnDeviceConversationRisk([
+        { id: m.id, sender: m.senderName, text: m.body },
+      ]);
+      if (check.shouldEscalateToStage2) {
+        map.set(m.id, check.axesTriggered);
+      }
+    });
+    return map;
+  }, [messages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -174,6 +199,26 @@ export function ChatView({
 
                   <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">{msg.body}</p>
 
+                  {flaggedMessageMap.has(msg.id) && (
+                    <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-500/30 flex items-center justify-between gap-2 text-[11px] text-amber-900 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          On-Device Guardrail: {flaggedMessageMap.get(msg.id)!.join(' · ')}
+                        </span>
+                      </span>
+                      {onInspectInScamShield && (
+                        <button
+                          type="button"
+                          onClick={onInspectInScamShield}
+                          className="font-semibold underline whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Audit in Scam Shield
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between pt-1">
                     {msg.linkedTrackingCode ? (
                       <button
@@ -203,6 +248,16 @@ export function ChatView({
           </div>
 
           <form onSubmit={handleSubmit} className="p-4 border-t border-stone-200 dark:border-white/10 space-y-2.5">
+            {draftLocalCheck && (
+              <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-500/35 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    On-device check flagged {draftLocalCheck.axesTriggered.join(', ')}. Never share OTPs, banking PINs, or pay release fees.
+                  </span>
+                </span>
+              </div>
+            )}
             {sendError && (
               <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
                 {sendError}

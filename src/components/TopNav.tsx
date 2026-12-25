@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Menu,
   MessageSquare,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   UserCircle2,
@@ -28,6 +29,7 @@ export type AppView =
   | 'metrics'
   | 'evidence'
   | 'assistant'
+  | 'scam_shield'
   | 'chat'
   | 'report'
   | 'admin'
@@ -62,6 +64,7 @@ const MOBILE_ALL_MODULES: Array<{
   { id: 'metrics', label: 'Accountability', icon: Activity },
   { id: 'evidence', label: 'Evidence Centre', icon: FileSearch },
   { id: 'assistant', label: 'AI Legal Assistant', icon: Bot },
+  { id: 'scam_shield', label: 'Scam Shield', icon: Shield },
   { id: 'chat', label: 'Live Chat', icon: MessageSquare },
   { id: 'report', label: 'Report Incident', icon: ShieldAlert },
   { id: 'admin', label: 'Org Admin Desk', icon: ShieldCheck },

@@ -29,9 +29,11 @@ import {
   generateZkPassphrase,
 } from '../utils/crypto';
 import { EMERGENCY_CONTACTS } from '../data/seedData';
+import type { ScamIntakePrefillDraft } from './ScamShieldView';
 
 interface AnonymousReportViewProps {
   initialLookupCode?: string | null;
+  initialDraft?: ScamIntakePrefillDraft | null;
   governance: GovernanceConfig;
   onSubmitReport: (payload: {
     trackingCode: string;
@@ -56,6 +58,7 @@ interface DecryptedSecretDetails {
 
 export function AnonymousReportView({
   initialLookupCode,
+  initialDraft,
   governance,
   onSubmitReport,
 }: AnonymousReportViewProps) {
@@ -96,6 +99,19 @@ export function AnonymousReportView({
       void performLookup(initialLookupCode);
     }
   }, [initialLookupCode]);
+
+  useEffect(() => {
+    if (initialDraft) {
+      setTab('submit');
+      setCategory(initialDraft.category);
+      setUrgency(initialDraft.urgency);
+      setProvince(initialDraft.province);
+      setTitle(initialDraft.title);
+      setPublicSummary(initialDraft.publicSummary);
+      setDescription(initialDraft.description);
+      setEvidenceNotes(initialDraft.evidenceNotes);
+    }
+  }, [initialDraft]);
 
   const copyValue = async (key: string, value: string) => {
     try {
